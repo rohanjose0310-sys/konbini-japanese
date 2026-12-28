@@ -6,12 +6,14 @@ import { CLERK_H, CLERK_W, paintClerk, type Face } from './clerk.ts'
 import { IzakayaRoom } from './Izakaya.tsx'
 import { KonbiniRoom } from './Konbini.tsx'
 import { RamenRoom } from './Ramen.tsx'
+import { StoreRoom } from './Store.tsx'
+import { SushiRoom } from './Sushi.tsx'
 import { COUNTER } from './parts.tsx'
 
 export type Mood = 'calm' | 'happy' | 'confused'
 export type SceneState = {
   place: ScenarioId; staff: StaffId; mood: Mood; talking: boolean; world: World
-  /** What the till shows. Only the konbini has one. */
+  /** What the till shows. Only the konbini and store have one. */
   display: string
   /** How far the picture moves up, as a share of its height, to clear the panel below. */
   lift: number
@@ -113,7 +115,7 @@ export function Shop({ state, onReady }: { state: SceneState; onReady: () => voi
       aria-hidden>
       <color attach="background" args={['#1d2340']} />
       <Suspense fallback={null}>
-        {state.place === 'konbini' ? <KonbiniRoom world={state.world} display={state.display} /> : state.place === 'izakaya' ? <IzakayaRoom world={state.world} /> : <RamenRoom world={state.world} />}
+        {state.place === 'konbini' ? <KonbiniRoom world={state.world} display={state.display} /> : state.place === 'izakaya' ? <IzakayaRoom world={state.world} /> : state.place === 'store' ? <StoreRoom world={state.world} display={state.display} /> : state.place === 'sushi' ? <SushiRoom world={state.world} /> : <RamenRoom world={state.world} />}
         <Clerk who={state.staff} mood={state.mood} talking={state.talking} still={still()} />
         <Ready done={onReady} />
       </Suspense>

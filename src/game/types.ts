@@ -1,12 +1,14 @@
 export type Mode = 'listen' | 'reply'
-export type ScenarioId = 'konbini' | 'izakaya' | 'ramen'
-export type StaffId = 'sora' | 'takehiro' | 'ryusei' | 'tsumugi' | 'sorin' | 'himari'
+export type ScenarioId = 'konbini' | 'izakaya' | 'ramen' | 'store' | 'sushi'
+export type StaffId = 'sora' | 'takehiro' | 'ryusei' | 'tsumugi' | 'sorin' | 'himari' | 'shiro' | 'akashi' | 'jii' | 'itako'
 
 /** `jp` drives the voice generator, `kana` is the reading the audio is checked against. */
 export type StaffLine = {
   id: string; topic: string; jp: string; kana: string; romaji: string; en: string
   /** The word that gives the sentence away, shown after answering. */
   key: [romaji: string, meaning: string]
+  /** Recorded at normal speed only; the slow replay is slowed down in the browser. */
+  oneSpeed?: boolean
 }
 export type ReplyLine = { id: string; jp: string; kana: string; romaji: string; en: string }
 
@@ -19,11 +21,13 @@ export type StepSpec = {
   cue?: { id: string; text: string; then: string }
   /** Reply ids: the right one, then wrong ones with what they lead to. */
   say?: { right: string; wrong: [id: string, outcome: string][] }
+  /** A real choice: any of `ways` is fine and leads somewhere different. `wrong` ones make no sense here. */
+  choose?: { ways: string[]; wrong?: [id: string, outcome: string][] }
   /** Options for things to catch inside a sentence, such as a price or a dish. */
   catch?: { prompt: string; right: string; wrong: string[]; big?: boolean }
 }
 export type Option = { id: string; label: string; sub?: string; audio?: string; correct: boolean; outcome?: string }
-export type Step = { id: string; spec: StepSpec; kind: 'meaning' | 'catch' | 'reply' | 'start'; prompt: string; options: Option[]; retry: boolean }
+export type Step = { id: string; spec: StepSpec; kind: 'meaning' | 'catch' | 'reply' | 'start' | 'choose'; prompt: string; options: Option[]; retry: boolean }
 
 export type BillItem = { jp: string; en: string; qty: number; price: number; reducedTax?: boolean }
 export type Pay = 'card' | 'cash' | 'suica'
@@ -32,8 +36,13 @@ export type Plan = {
   note: { label: string; value: string }[]
   intro: string
   bill: BillItem[]; total: number; pay: Pay; people: number
+  /** Store only: the tax comes back at the airport. */
+  taxFree?: boolean
   steps: StepSpec[]
+  /** Izakaya and sushi: what has been talked about and ordered so far. */
+  tab?: Tab
 }
+export type Tab = { heardOf: string[]; asked: string[]; dishes: { id: string; qty: number }[]; soldOut: boolean; settled: boolean; compared?: boolean }
 export type Visit = { scenario: ScenarioId; mode: Mode; staff: StaffId; plan: Plan; steps: Step[] }
 
 /** Things on the counter that change as the visit goes on. */
@@ -42,6 +51,9 @@ export type World = Record<string, boolean>
 export type Rng = () => number
 /** Picks one line for a topic, favouring the ones the player knows least. */
 export type PickLine = (topic: string, only?: (l: StaffLine) => boolean) => StaffLine
+
+/** `next` comes straight after this answer; `total` replaces the price question once the bill is known. */
+export type Follow = { plan: Plan; next: StepSpec[]; total?: StepSpec }
 
 export type Scenario = {
   id: ScenarioId; name: string; blurb: string
@@ -53,6 +65,8 @@ export type Scenario = {
   confused: Record<string, string[]>
   plan(mode: Mode, line: PickLine, rng: Rng, last?: Plan): Plan
   world(plan: Plan): World
+  /** Where the conversation goes next, for visits that branch. */
+  follow?(plan: Plan, step: Step, picked: Option, line: PickLine, rng: Rng): Follow | undefined
   /** How the counter changes after an answer. */
   react(world: World, step: Step, picked: Option, plan: Plan): World
 }

@@ -3,6 +3,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { World } from '../game/types.ts'
 import { Box, COUNTER, Round, Sign, Smoke, url, type At } from './parts.tsx'
+import { Served } from './Dishes.tsx'
 import * as signs from './signs.ts'
 
 const PACK = url('snacks/izakaya.fbx'), COLOURS = url('snacks/izakaya.png')
@@ -30,7 +31,6 @@ function Dish({ name, at, size, turn = 0 }: { name: string; at: [number, number,
   }, [pack, map, name, size])
   return <primitive object={copy} position={at} rotation-y={turn} />
 }
-const Plate = ({ r = 0.13, color = '#e9e2d0' }: { r?: number; color?: string }) => <><Round at={[0, 0.008, 0]} r={r} r2={r * 0.7} h={0.016} color={color} /><Round at={[0, 0.017, 0]} r={r * 0.8} h={0.003} color="#cfc5ae" /></>
 
 const Beer = ({ at }: { at: At }) => (
   <group position={at}>
@@ -46,32 +46,6 @@ const Tea = ({ at }: { at: At }) => (
     <Round at={[0, 0.18, 0]} r={0.047} r2={0.046} h={0.04} color="#c9dfe6" />
     <Box at={[0.012, 0.205, 0.01]} size={[0.034, 0.03, 0.034]} color="#f3fbff" /><Box at={[-0.018, 0.2, -0.012]} size={[0.03, 0.03, 0.03]} color="#e2f3fa" />
     <Box at={[-0.018, 0.09, 0.039]} size={[0.009, 0.1, 0.004]} color="#c98548" />
-  </group>
-)
-const Yakitori = ({ at }: { at: At }) => (
-  <group position={at} rotation-y={-0.12}>
-    <Box at={[0, 0.012, 0]} size={[0.36, 0.024, 0.22]} color="#39536b" /><Box at={[0, 0.026, 0]} size={[0.32, 0.004, 0.18]} color="#547590" />
-    {[-0.055, 0, 0.055].map((z, i) => <Dish key={z} name="Kabobs001" at={[0.01 * i, 0.028, z]} size={0.33} turn={0.03 * i} />)}
-  </group>
-)
-const Tamago = ({ at }: { at: At }) => (
-  <group position={at} rotation-y={0.2}>
-    <Plate r={0.16} color="#4c6b5a" />
-    {[-0.082, -0.027, 0.028, 0.083].map((x) => <group key={x} position={[x, 0.05, 0]}>
-      <Box at={[0, 0, 0]} size={[0.048, 0.062, 0.1]} color="#f7cf4a" /><Box at={[0, 0.032, 0]} size={[0.048, 0.004, 0.1]} color="#e0a02c" />
-      <Box at={[0, 0.002, 0.051]} size={[0.03, 0.03, 0.002]} color="#fbe38c" /><Box at={[0, 0.002, 0.052]} size={[0.014, 0.012, 0.002]} color="#dd9d2a" /></group>)}
-    <Round at={[0.09, 0.035, 0.085]} r={0.018} r2={0.026} h={0.035} color="#fffdf4" sides={8} />
-  </group>
-)
-const Takoyaki = ({ at }: { at: At }) => (
-  <group position={at} rotation-y={0.1}>
-    <Box at={[0, 0.014, 0]} size={[0.32, 0.028, 0.19]} color="#d9b47c" />
-    {[0, 1, 2, 3, 4, 5].map((i) => { const x = -0.1 + (i % 3) * 0.1, z = i < 3 ? -0.045 : 0.045; return (
-      <group key={i} position={[x, 0.062, z]}>
-        <mesh castShadow><sphereGeometry args={[0.044, 10, 8]} /><meshLambertMaterial color="#c97a35" /></mesh>
-        <mesh position-y={0.006} scale={[1, 0.95, 1]}><sphereGeometry args={[0.045, 10, 6, 0, Math.PI * 2, 0, 1]} /><meshLambertMaterial color="#6b2f1c" /></mesh>
-        <Box at={[0.004, 0.047, 0.004]} size={[0.045, 0.006, 0.008]} color="#fff3d6" /><Box at={[-0.012, 0.046, -0.014]} size={[0.012, 0.007, 0.012]} color="#3f7d3a" />
-      </group>) })}
   </group>
 )
 /** Rolled towel, chopsticks on a rest and a small plate. */
@@ -91,8 +65,8 @@ const Lantern = ({ at, map }: { at: At; map: THREE.Texture }) => (
 )
 
 const STRIPS: [string, string, string][] = [
-  ['生ビール', '550', '#fff3b8'], ['焼き鳥', '880', '#fff8e7'], ['卵焼き', '650', '#ffd9d2'], ['たこ焼き', '680', '#fff8e7'], ['枝豆', '380', '#d9efc4'],
-  ['冷奴', '400', '#fff8e7'], ['唐揚げ', '720', '#fff3b8'], ['刺身', '980', '#ffd9d2'], ['お茶漬け', '580', '#fff8e7'],
+  ['生ビール', '550', '#fff3b8'], ['もも', '200', '#fff8e7'], ['卵焼き', '650', '#ffd9d2'], ['たこ焼き', '700', '#fff8e7'], ['枝豆', '380', '#d9efc4'],
+  ['冷奴', '400', '#fff8e7'], ['牛タン', '1000', '#fff3b8'], ['カルビ', '950', '#ffd9d2'], ['お茶漬け', '580', '#fff8e7'],
 ]
 const BOTTLES = ['#3d6b4a', '#6b3a22', '#2f4a86', '#e9e2d0', '#6b3a22', '#3d6b4a']
 
@@ -160,9 +134,7 @@ export function IzakayaRoom({ world }: { world: World }) {
       {/* What you have been served so far */}
       <Setting x={world.pair ? -0.26 : 0.02} />{world.pair && <Setting x={0.3} />}
       {world.otoshi && (world.pair ? [-0.34, 0.3] : [-0.34]).map((x) => <group key={x} position={[x, COUNTER, 0.11]}><Round at={[0, 0.03, 0]} r={0.07} r2={0.04} h={0.06} color="#547590" /><Dish name="Chilled_Tofu" at={[0, 0.045, 0]} size={0.13} /></group>)}
-      {world.yakitori && <Yakitori at={[0, COUNTER, 0]} />}
-      {world.tamago && <Tamago at={world.yakitori || world.takoyaki ? [-0.62, COUNTER, -0.06] : [0, COUNTER, 0]} />}
-      {world.takoyaki && <Takoyaki at={world.yakitori ? [-0.62, COUNTER, -0.06] : [0, COUNTER, 0]} />}
+      {Object.keys(world).filter((k) => k.startsWith('dish-') && world[k]).map((k) => <Served key={k} dish={k} />)}
       {drinks.map((x) => (world.beer ? <Beer key={x} at={[x, COUNTER, world.twoDrinks && x < 0 ? -0.15 : 0.02]} /> : world.tea ? <Tea key={x} at={[x, COUNTER, world.twoDrinks && x < 0 ? -0.15 : 0.02]} /> : null))}
       {world.refill && <Beer at={[0.56, COUNTER, -0.06]} />}
       {/* The bill arrives face down, as it does in Japan */}

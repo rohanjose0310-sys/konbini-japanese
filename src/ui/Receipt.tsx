@@ -24,9 +24,9 @@ export function Receipt(props: Props) {
   const paper = useRef<HTMLHeadingElement>(null)
   useEffect(() => paper.current?.focus(), [])
   const place = game.visit.scenario
-  const Paper = { konbini: TillReceipt, izakaya: OrderSlip, ramen: MealTickets }[place]
+  const Paper = { konbini: TillReceipt, izakaya: OrderSlip, ramen: MealTickets, store: StoreReceipt, sushi: ChefsBill }[place]
   return (
-    <section className={`receipt ${{ konbini: 'till', izakaya: 'slip', ramen: 'tickets' }[place]}`} aria-label="Your results">
+    <section className={`receipt ${{ konbini: 'till', izakaya: 'slip', ramen: 'tickets', store: 'shopslip', sushi: 'washi' }[place]}`} aria-label="Your results">
       <div className="paper">
         <Paper game={game} title={paper} />
       </div>
@@ -148,6 +148,74 @@ function MealTickets({ game, title }: { game: Game; title: TitleRef }) {
         <p className="mid" lang="ja">またのご来店をお待ちしております</p>
         <p className="mid fine">Mata no goraiten o omachi shite orimasu.<br />We look forward to your next visit.</p>
       </div>
+    </>
+  )
+}
+
+/** Store: a wide receipt with the shop's stamp, then the card slip or tax-free sheet stapled to it. */
+function StoreReceipt({ game, title }: { game: Game; title: TitleRef }) {
+  const { plan, staff } = game.visit, d = game.finished!, { right, of } = score(game)
+  const date = `${d.getFullYear()}/${two(d.getMonth() + 1)}/${two(d.getDate())}`, count = plan.bill.reduce((n, i) => n + i.qty, 0)
+  return (
+    <>
+      <div className="sheetlet">
+        <h1 ref={title} tabIndex={-1}><span lang="ja">まちかど雑貨店</span><small>Machikado Zakka, clothes and gifts</small></h1>
+        <p className="ends"><span>{date} {two(d.getHours())}:{two(d.getMinutes())}</span><span><J jp="担当" en="Served by" /> <span lang="ja">{VOICES[staff].slip}</span></span></p>
+        <h2><span lang="ja">お買上明細</span><small>What you bought</small></h2>
+        <dl>{plan.bill.map((i) => <div key={i.jp}><dt><J jp={i.jp} en={i.en} />{i.qty > 1 && <span className="qty">{yen(i.price)} × {i.qty}<span lang="ja">点</span></span>}</dt><dd>{yen(i.qty * i.price)}</dd></div>)}</dl>
+        <dl>
+          <Line jp="お買上点数" en="Items" value={`${count}点`} />
+          <Line jp="合計" en="Total" value={yen(plan.total)} big />
+          <Line jp="(内消費税 10%" en="tax included" value={`${yen(taxIn(plan.total, 10))})`} />
+          {plan.pay === 'cash' ? <><Line jp="お預り" en="You gave" value={yen(cashFor(plan))} /><Line jp="お釣" en="Change" value={yen(cashFor(plan) - plan.total)} /></>
+            : <Line jp={plan.pay === 'card' ? 'クレジット' : '交通系IC'} en={plan.pay === 'card' ? 'Credit card' : 'Train card'} value={yen(plan.total)} />}
+        </dl>
+        <p className="fine"><span lang="ja">返品・交換は14日以内にレシートをお持ちください。</span> Returns within 14 days, with this receipt.</p>
+        <span className="seal" lang="ja" aria-hidden>まち<br />かど</span>
+      </div>
+      {plan.pay === 'card' && <div className="sheetlet card">
+        <h2><span lang="ja">クレジットカード売上票</span><small>Card slip, customer copy</small></h2>
+        <dl>
+          <Line jp="会員番号" en="Card" value="****-****-****-1234" />
+          <Line jp="支払区分" en="Payments" value="一括" />
+          <Line jp="金額" en="Amount" value={yen(plan.total)} />
+        </dl>
+      </div>}
+      {plan.taxFree && <div className="sheetlet tax">
+        <h2><span lang="ja">免税 リファンド</span><small>Tax-free refund</small></h2>
+        <dl><Line jp="返金予定額" en="Refund, up to" value={yen(taxIn(plan.total, 10))} /></dl>
+        <p className="fine">You paid the tax today. Show your passport and your shopping at the airport within 90 days to get it back.</p>
+      </div>}
+      <div className="sheetlet">
+        <dl><Line jp="正解" en="Right first time" value={`${right}/${of}点`} big /></dl>
+        <h2><span lang="ja">本日の会話</span><small>Today's conversation</small></h2>
+        <Results game={game} />
+        <p className="mid" lang="ja">お買い上げありがとうございます</p>
+        <p className="mid fine">Okaiage arigatou gozaimasu.<br />Thank you for your purchase.</p>
+      </div>
+    </>
+  )
+}
+
+/** Sushi counter: a sheet of handmade paper with the title written down the side. */
+function ChefsBill({ game, title }: { game: Game; title: TitleRef }) {
+  const { plan, staff } = game.visit, d = game.finished!, { right, of } = score(game)
+  return (
+    <>
+      <div className="washi-top">
+        <div>
+          <p className="ends"><span><span lang="ja">{d.getMonth() + 1}月{d.getDate()}日</span></span><span><span lang="ja">{plan.people}名様</span> <small>{plan.people === 1 ? 'One guest' : 'Two guests'}</small></span></p>
+          <dl>{plan.bill.map((i) => <div key={i.jp}><dt><span className="brush" lang="ja">{i.jp}</span><small>{i.en}</small></dt><dd><span lang="ja">{'一二'[i.qty - 1]}貫</span><b>{(i.qty * i.price).toLocaleString('en-US')}</b></dd></div>)}</dl>
+          <p className="ends sum"><span><span className="brush" lang="ja">合計</span> <small>Total</small></span><b>{yen(plan.total)}</b></p>
+        </div>
+        <h1 ref={title} tabIndex={-1} aria-label="Your bill, Machikado Sushi"><span className="tate" lang="ja" aria-hidden>御勘定書</span><span className="tate house" lang="ja" aria-hidden>まちかど寿司</span></h1>
+        <span className="hanko" lang="ja" aria-hidden>{VOICES[staff].slip}</span>
+      </div>
+      <p className="mid fine">Okanjou-gaki, the bill. Tax included.</p>
+      <h2><span><span lang="ja">本日の会話</span> <small>Today's conversation</small></span><b>{right}/{of}<span lang="ja">点</span></b></h2>
+      <Results game={game} />
+      <p className="mid" lang="ja">またのお越しをお待ちしております</p>
+      <p className="mid fine">Mata no okoshi o omachi shite orimasu.<br />We look forward to seeing you again.</p>
     </>
   )
 }

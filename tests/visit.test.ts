@@ -4,21 +4,35 @@ import { test } from 'node:test'
 import { CAST, REPLIES, lineById, replyById } from '../src/game/lines.ts'
 import { record, weight } from '../src/game/progress.ts'
 import { SOUP_AT } from '../src/game/ramen.ts'
+import { TAX_FREE_FROM } from '../src/game/store.ts'
 import type { ScenarioId, Visit } from '../src/game/types.ts'
-import { makeVisit, retryStep, SCENARIOS } from '../src/game/visit.ts'
+import { IZAKAYA_MENU, SUSHI_MENU } from '../src/game/menu.ts'
+import { branch, makeVisit, retryStep, SCENARIOS } from '../src/game/visit.ts'
 
 const rngFrom = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }
+/** Plays a branching visit to the end, picking at random where there is a choice. `slip` sometimes answers wrongly. */
+function playOut(v: Visit, rng: () => number, slip = 0): Visit {
+  let visit = v, queue = v.steps
+  for (let at = 0; at < queue.length; at++) {
+    assert.ok(queue.length < 200, 'the conversation ends')
+    const s = queue[at], ok = s.options.filter((o) => o.correct), no = s.options.filter((o) => !o.correct)
+    const from = no.length && rng() < slip ? no : ok
+    ;({ visit, queue } = branch(visit, queue, at, from[Math.floor(rng() * from.length)], {}, rng))
+  }
+  return { ...visit, steps: queue }
+}
 const visits: Visit[] = []
-for (const id of ['konbini', 'izakaya', 'ramen'] as const) {
+for (const id of ['konbini', 'izakaya', 'ramen', 'store', 'sushi'] as const) {
   let last: Visit | undefined
-  for (let i = 0; i < 2000; i++) visits.push(last = makeVisit(id, i % 2 ? 'reply' : 'listen', {}, rngFrom(i * 7919), last))
+  for (let i = 0; i < 2000; i++) visits.push(last = playOut(makeVisit(id, i % 2 ? 'reply' : 'listen', {}, rngFrom(i * 7919), last), rngFrom(i * 31 + 7), i % 3 ? 0 : 0.3))
 }
 const of = (id: ScenarioId, mode: string) => visits.filter((v) => v.scenario === id && v.mode === mode)
 const note = (v: Visit, label: string) => v.plan.note.find((n) => n.label === label)?.value
 
 test('every question has four different options and exactly one right answer', () => {
   for (const v of visits) for (const s of [...v.steps, ...v.steps.map((x) => retryStep(v, x))]) {
-    assert.equal(s.options.length, 4, s.id)
+    if (s.kind === 'choose') { assert.ok(s.options.length >= 1 && s.options.length <= 5, s.id); assert.ok(s.options.every((o) => o.correct || o.outcome)); continue }
+    assert.equal(s.options.length, 4, `${s.id} ${s.options.map((o) => o.label)}`)
     assert.equal(new Set(s.options.map((o) => o.label)).size, 4, `${s.id}: ${s.options.map((o) => o.label)}`)
     assert.equal(s.options.filter((o) => o.correct).length, 1, s.id)
     if (s.kind === 'reply' || s.kind === 'start') assert.ok(s.options.every((o) => o.correct || o.outcome), 'wrong replies explain what happens')
@@ -42,7 +56,7 @@ test('izakaya: the right reply always matches the note', () => {
       case 'party': assert.equal(right.id, people === 1 ? 'one' : 'two'); break
       case 'drink': assert.equal(right.id, `${note(v, 'Drinks')!.includes('beer') ? 'beer' : 'tea'}${people}`); break
       case 'food': assert.equal(right.id, note(v, 'Food') === 'not decided yet' ? 'notyet' : 'recommend'); break
-      case 'sauce': assert.equal(right.id, { sauce: 'tare', salt: 'shio', 'they choose': 'omakase' }[note(v, 'Yakitori')!]); break
+      case 'sauce': assert.equal(right.id, { 'with sauce': 'tare', 'with salt': 'shio', 'let them choose': 'omakase' }[note(v, 'Skewers')!]); break
       case 'refill': assert.equal(right.id, note(v, 'Another drink') === 'no' ? 'no' : 'refill'); break
       case 'split': assert.equal(right.id, note(v, 'Bill')); break
       case 'pay': assert.equal(right.id, v.plan.pay); break
@@ -72,8 +86,27 @@ test('ramen: you are served the soup on the popular button', () => {
   }
 })
 
+test('store: the right reply always matches the note', () => {
+  for (const v of of('store', 'reply')) {
+    for (const s of v.steps.filter((x) => x.kind === 'reply')) {
+      const right = s.options.find((o) => o.correct)!.id, ids = s.options.map((o) => o.id), topic = s.spec.heard!.topic
+      const expected = { look: 'look', size: { 'just right': 'justright', 'too small': 'bigger', 'too big': 'smaller' }[note(v, 'Fit')!], gift: note(v, 'Who for') === 'a gift' ? 'forgift' : 'forme', ribbon: note(v, 'Ribbon'),
+        taxfree: note(v, 'Tax-free'), passport: 'here', storebag: note(v, 'Bag'), pay: v.plan.pay, times: 'ikkatsu' }[topic]
+      assert.equal(right, expected, s.id)
+      if (['gift', 'times', 'passport'].includes(topic)) assert.ok(!ids.includes('yes') && !ids.includes('fine'), 'a plain yes would also be fine here')
+      if (topic === 'look') assert.ok(!ids.includes('recommend'), 'asking for a recommendation would also be fine here')
+    }
+    assert.equal(v.plan.bill.some((b) => b.en === 'Paper bag'), note(v, 'Bag') === 'yes')
+    if (v.plan.taxFree) assert.ok(v.plan.total >= TAX_FREE_FROM)
+  }
+})
+
+test('store: the price asked about is the price of the item', () => {
+  for (const v of visits.filter((x) => x.scenario === 'store')) assert.ok(v.steps.some((s) => s.id === `price-${v.plan.bill[0].price}`))
+})
+
 test('listening visits never ask the player to speak first', () => {
-  for (const v of visits.filter((x) => x.mode === 'listen')) assert.ok(v.steps.every((s) => s.spec.heard && s.kind !== 'start'))
+  for (const v of visits.filter((x) => x.mode === 'listen')) assert.ok(v.steps.every((s) => s.spec.heard && s.kind !== 'start' && s.kind !== 'choose'))
 })
 
 test('the bill adds up to the price the staff say', () => {
@@ -81,20 +114,68 @@ test('the bill adds up to the price the staff say', () => {
     assert.equal(v.plan.bill.reduce((sum, i) => sum + i.qty * i.price, 0), v.plan.total, v.plan.id)
     if (v.scenario === 'ramen') continue // paid at the machine, so nobody says a price
     const said = v.steps.find((s) => s.spec.heard?.topic === 'total')!
-    assert.ok(said.id.includes(`-${v.plan.total}-`))
+    assert.equal(Number(said.id.split('-')[1]), v.plan.total)
     assert.equal(said.options.find((o) => o.correct)!.label, said.spec.heard!.en)
   }
 })
 
-test('a recommended dish is always on the bill', () => {
-  const dish = { 'rec-yakitori': 'Yakitori', 'rec-tamago': 'Rolled omelette', 'rec-takoyaki': 'Takoyaki' } as Record<string, string>
-  for (const v of of('izakaya', 'reply')) assert.ok(v.plan.bill.some((b) => b.en === dish[v.steps.find((s) => s.spec.heard?.topic === 'recommend')!.id]))
+for (const [id, menu, most] of [['izakaya', IZAKAYA_MENU, 3], ['sushi', SUSHI_MENU, 4]] as const) {
+  test(`${id}: everything ordered arrives once and is on the bill`, () => {
+    for (const v of visits.filter((x) => x.scenario === id)) {
+      const { dishes, heardOf } = v.plan.tab!, brought = v.steps.filter((s) => s.spec.heard?.topic === 'bring').map((s) => s.id.split('-')[1])
+      assert.ok(dishes.length >= 1 && dishes.length <= most, `${dishes.length} dishes`)
+      assert.deepEqual(brought, dishes.map((d) => d.id))
+      assert.equal(new Set(heardOf).size, heardOf.length, 'nothing is recommended twice')
+      for (const d of dishes) { const m = menu.find((x) => x.id === d.id)!; assert.ok(v.plan.bill.some((b) => b.jp === m.jp && b.qty === d.qty && b.price === m.price)) }
+    }
+  })
+
+  test(`${id}: turning everything down still ends with a meal`, () => {
+    for (let i = 0; i < 200; i++) {
+      const rng = rngFrom(i * 271)
+      let visit = makeVisit(id, 'reply', {}, rng), queue = visit.steps
+      for (let at = 0; at < queue.length; at++) {
+        const s = queue[at], pick = s.options.find((o) => o.id === 'others') ?? s.options.find((o) => o.id === 'notforme') ?? s.options.find((o) => o.correct)!
+        ;({ visit, queue } = branch(visit, queue, at, pick, {}, rng))
+      }
+      assert.equal(visit.plan.tab!.heardOf.length, menu.length)
+      assert.ok(visit.plan.tab!.dishes.length >= 1)
+    }
+  })
+
+  test(`${id}: asking about something gets an answer about that dish, then it is your turn`, () => {
+    for (const v of of(id, 'reply')) v.steps.forEach((s, i) => {
+      const topic = s.spec.heard?.topic
+      if (topic !== 'explain' && topic !== 'cost' && topic !== 'flavour') return
+      const about = menu.find((m) => m.id === v.steps.slice(0, i).findLast((x) => x.spec.heard?.topic === 'open')!.id.split('-')[1])!
+      assert.equal(s.id.split('-')[1], topic === 'flavour' ? about.flavour : about.id)
+      assert.ok(v.steps[i + 1].spec.choose)
+    })
+  })
+}
+
+test('sushi: the right reply always matches the note', () => {
+  for (const v of of('sushi', 'reply')) for (const s of v.steps.filter((x) => x.kind === 'reply')) {
+    const right = s.options.find((o) => o.correct)!.id, ids = s.options.map((o) => o.id)
+    switch (s.spec.heard!.topic) {
+      case 'party': assert.equal(right, note(v, 'People') === '1' ? 'one' : 'two'); break
+      case 'allergy': assert.equal(right, note(v, 'Allergies') === 'prawns' ? 'prawns' : 'noallergy'); assert.ok(!ids.includes('no') && !ids.includes('none')); break
+      case 'wasabi': assert.equal(right, note(v, 'Wasabi') === 'yes' ? 'fine' : 'nowasabi'); break
+      case 'split': assert.equal(right, note(v, 'Bill')); break
+      case 'pay': assert.equal(right, v.plan.pay); break
+    }
+  }
+})
+
+test('sushi: otoro costs more than chutoro, and chutoro more than akami', () => {
+  const [akami, chuutoro, ootoro] = ['akami', 'chuutoro', 'ootoro'].map((id) => SUSHI_MENU.find((d) => d.id === id)!.price)
+  assert.ok(akami < chuutoro && chuutoro < ootoro)
 })
 
 test('every line is reachable, and so is every reply', () => {
   const heard = new Set(visits.flatMap((v) => v.steps.map((s) => s.id))), said = new Set(visits.flatMap((v) => v.steps.flatMap((s) => s.options.map((o) => o.id))))
-  for (const sc of Object.values(SCENARIOS)) for (const l of sc.lines) assert.ok(heard.has(l.id), l.id)
-  for (const r of REPLIES) if (!['again', 'slowly', 'thanks'].includes(r.id)) assert.ok(said.has(r.id), r.id)
+  for (const sc of Object.values(SCENARIOS)) for (const l of sc.lines) if (!(sc.follow && l.topic === 'total')) assert.ok(heard.has(l.id), l.id)
+  for (const r of REPLIES) if (!['again', 'slowly'].includes(r.id)) assert.ok(said.has(r.id), r.id)
   for (const v of visits) for (const s of v.steps) if (s.spec.cue) assert.ok(lineById[s.spec.cue.then])
 })
 
@@ -110,7 +191,7 @@ test('missed lines come back more often than learned ones', () => {
 
 test('the right answer is spread evenly over the four positions, retries included', () => {
   const at = [0, 0, 0, 0]
-  for (const v of visits) for (const s of v.steps) { at[s.options.findIndex((o) => o.correct)]++; at[retryStep(v, s).options.findIndex((o) => o.correct)]++ }
+  for (const v of visits) for (const s of v.steps) { if (s.kind === 'choose') continue; at[s.options.findIndex((o) => o.correct)]++; at[retryStep(v, s).options.findIndex((o) => o.correct)]++ }
   const total = at.reduce((a, b) => a + b)
   for (const n of at) assert.ok(Math.abs(n / total - 0.25) < 0.02, at.join())
 })
@@ -118,7 +199,7 @@ test('the right answer is spread evenly over the four positions, retries include
 test('every line has its audio files', () => {
   const missing: string[] = []
   const need = (f: string) => { if (!existsSync(new URL(`../public/audio/${f}.m4a`, import.meta.url))) missing.push(f) }
-  for (const [staff, lines] of CAST) for (const who of staff) for (const l of lines) for (const s of ['normal', 'slow']) need(`${who}/${l.id}.${s}`)
+  for (const [staff, lines] of CAST) for (const who of staff) for (const l of lines) for (const s of l.oneSpeed ? ['normal'] : ['normal', 'slow']) need(`${who}/${l.id}.${s}`)
   for (const r of REPLIES) need(`you/${r.id}`)
   assert.deepEqual(missing, [])
 })

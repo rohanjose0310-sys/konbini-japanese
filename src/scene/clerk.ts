@@ -9,7 +9,7 @@ export type Face = { eyes: 'open' | 'blink' | 'happy'; mouth: 'shut' | 'open' | 
 type Look = {
   skin: string; skinShade: string; blush: string
   hair: string; hairShade: string; hairLight: string; iris: string
-  cut: 'bob' | 'short' | 'bun' | 'cropped' | 'towel' | 'cap'; wear: 'uniform' | 'samue' | 'tee'
+  cut: 'bob' | 'short' | 'bun' | 'cropped' | 'towel' | 'cap' | 'ponytail' | 'parted' | 'chef' | 'long'; wear: 'uniform' | 'samue' | 'tee' | 'linen' | 'whites'
 }
 const LOOKS: Record<StaffId, Look> = {
   sora: { skin: '#ffdcc0', skinShade: '#eeb596', blush: '#ff9d8f', hair: '#6b3b36', hairShade: '#472530', hairLight: '#a05f48', iris: '#8a4b2d', cut: 'bob', wear: 'uniform' },
@@ -18,11 +18,16 @@ const LOOKS: Record<StaffId, Look> = {
   ryusei: { skin: '#e9b48c', skinShade: '#c5865f', blush: '#d98a68', hair: '#33272b', hairShade: '#1f171c', hairLight: '#5b464a', iris: '#4a3326', cut: 'cropped', wear: 'samue' },
   sorin: { skin: '#e6ae86', skinShade: '#c17f5b', blush: '#d6805f', hair: '#8d8a90', hairShade: '#66636c', hairLight: '#b9b6bb', iris: '#3f3630', cut: 'towel', wear: 'tee' },
   himari: { skin: '#fbd8bb', skinShade: '#e3a98a', blush: '#f58f86', hair: '#40304f', hairShade: '#291f38', hairLight: '#6d5684', iris: '#6a4a96', cut: 'cap', wear: 'tee' },
+  shiro: { skin: '#ffe3cf', skinShade: '#eebb9f', blush: '#ff9f96', hair: '#a4553a', hairShade: '#74352b', hairLight: '#d98a5a', iris: '#3f7a78', cut: 'ponytail', wear: 'linen' },
+  akashi: { skin: '#f1c39c', skinShade: '#d1946f', blush: '#e5937a', hair: '#4a3a36', hairShade: '#2f2426', hairLight: '#7b6156', iris: '#5a4030', cut: 'parted', wear: 'linen' },
+  jii: { skin: '#eebf98', skinShade: '#cd9470', blush: '#e08a6c', hair: '#f2f0ec', hairShade: '#c9c6cc', hairLight: '#ffffff', iris: '#3a332e', cut: 'chef', wear: 'whites' },
+  itako: { skin: '#fde0cc', skinShade: '#e6b39a', blush: '#f79a94', hair: '#5a5f86', hairShade: '#3c3f63', hairLight: '#8a90bc', iris: '#7a5fa8', cut: 'long', wear: 'whites' },
 }
 const INK = '#221c33'
 const SHIRT = { base: '#f7f4ea', shade: '#cfd3dc', stripe: '#17938c', stripeShade: '#0f6b72', trim: '#ff6b57', trimShade: '#c74a4c' }
 const INDIGO = { base: '#2f4a86', shade: '#21346a', edge: '#17254f', inner: '#fff8e7', apron: '#b3273a', apronShade: '#861c33' }
 const TEE = { base: '#33323e', shade: '#23222d', edge: '#17161f', apron: '#c8372d', apronShade: '#96261f' }
+const LINEN = { base: '#fbf3e2', shade: '#ddcfb8', edge: '#b9a88d', apron: '#27406e', apronShade: '#1a2d52', tape: '#ffd166', tapeShade: '#d9a441' }
 const CX = 48
 
 export function paintClerk(ctx: CanvasRenderingContext2D, who: StaffId, face: Face) {
@@ -40,6 +45,8 @@ export function paintClerk(ctx: CanvasRenderingContext2D, who: StaffId, face: Fa
   // Hair behind the head
   if (k.cut === 'bun') { oval(CX + 13, 17, 9, 9, k.hairShade); oval(CX + 12, 16, 7, 7, k.hair); px(CX + 7, 12, 5, 2, k.hairLight); oval(CX, 38, 20, 21, k.hairShade) }
   else if (k.cut === 'cap') { oval(CX + 20, 44, 6, 7, k.hairShade); rows(46, 78, (y) => (y < 66 ? 6 : 6 - (y - 66) / 2.2), k.hair, CX + 23); px(CX + 18, 41, 6, 4, TEE.apron); oval(CX, 38, 20, 20, k.hairShade) }
+  else if (k.cut === 'ponytail') { rows(44, 92, (y) => (y < 78 ? 7 : 7 - (y - 78) / 2.2), k.hairShade, CX - 21); rows(44, 90, (y) => (y < 76 ? 5 : 5 - (y - 76) / 2.8), k.hair, CX - 22); px(CX - 26, 56, 2, 16, k.hairLight); oval(CX, 38, 21, 21, k.hairShade) }
+  else if (k.cut === 'long') { oval(CX, 40, 22, 24, k.hairShade); rows(40, 100, (y) => (y < 92 ? 24 : 24 - (y - 91) * 1.5), k.hairShade); rows(44, 96, () => 3, k.hair, CX - 20) }
   else if (k.cut === 'bob') {
     oval(CX, 40, 22, 24, k.hairShade)
     rows(40, 65, (y) => (y < 60 ? 22 : 22 - (y - 59)), k.hairShade)
@@ -49,6 +56,8 @@ export function paintClerk(ctx: CanvasRenderingContext2D, who: StaffId, face: Fa
   const shoulder = (y: number) => Math.min(33, 11 + Math.sqrt(Math.max(0, y - 69)) * 6.3)
   if (k.wear === 'samue') paintSamue()
   else if (k.wear === 'tee') paintTee()
+  else if (k.wear === 'linen') paintLinen()
+  else if (k.wear === 'whites') paintWhites()
   else paintUniform()
 
   function paintUniform() {
@@ -75,6 +84,33 @@ export function paintClerk(ctx: CanvasRenderingContext2D, who: StaffId, face: Fa
   px(CX + 9, 92, 14, 8, INK); px(CX + 10, 93, 12, 6, '#fff8e7'); px(CX + 11, 94, 3, 4, SHIRT.trim)
   px(CX + 15, 95, 6, 1, '#8b8fa8'); px(CX + 15, 97, 4, 1, '#8b8fa8')
 
+  }
+  /** A sushi chef's white jacket, crossed at the front, over a navy collar. */
+  function paintWhites() {
+    rows(70, CLERK_H - 1, shoulder, '#fbfaf5')
+    for (let y = 74; y < CLERK_H; y++) { const h = Math.round(shoulder(y)); px(CX + h - 7, y, 7, 1, '#d3d8e2') }
+    for (let y = 90; y < CLERK_H; y++) { px(CX - 23, y, 1, 1, '#c3c9d6'); px(CX + 22, y, 1, 1, '#aab2c4') }
+    px(CX - 7, 60, 14, 16, k.skin); px(CX - 7, 62, 14, 5, k.skinShade)
+    rows(76, 86, (y) => 7 - (y - 76) * 0.6, k.skin)
+    for (let i = 0; i < 18; i++) { px(CX - 13 + Math.round(i * 0.62), 70 + i, 4, 2, '#27406e'); px(CX - 16 + Math.round(i * 0.62), 70 + i, 3, 2, '#d3d8e2') }
+    for (let i = 0; i < 42; i++) { const x = CX + 9 - Math.round(i * 0.62); if (i < 20) px(x, 70 + i, 4, 2, '#27406e'); px(x + 4, 70 + i, 3, 2, '#d3d8e2') }
+    rows(112, CLERK_H - 1, () => 24, '#27406e'); px(CX - 24, 112, 48, 2, '#1a2d52')
+  }
+  /** Linen shirt, navy apron and a tailor's tape measure. */
+  function paintLinen() {
+    rows(70, CLERK_H - 1, shoulder, LINEN.base)
+    for (let y = 74; y < CLERK_H; y++) { const h = Math.round(shoulder(y)); px(CX + h - 7, y, 7, 1, LINEN.shade) }
+    for (let y = 90; y < CLERK_H; y++) { px(CX - 23, y, 1, 1, LINEN.edge); px(CX + 22, y, 1, 1, LINEN.edge) }
+    px(CX - 7, 60, 14, 14, k.skin); px(CX - 7, 62, 14, 5, k.skinShade)
+    rows(74, 80, (y) => 7 - (y - 74), k.skin)
+    for (let i = 0; i < 9; i++) { px(CX - 12 + i, 70 + i, 5, 3, '#ffffff'); px(CX + 7 - i, 70 + i, 5, 3, LINEN.shade); px(CX - 12 + i, 73 + i, 5, 1, LINEN.edge); px(CX + 7 - i, 73 + i, 5, 1, LINEN.edge) }
+    rows(94, CLERK_H - 1, (y) => Math.min(22, 17 + (y - 94) * 0.3), LINEN.apron)
+    for (let y = 94; y < CLERK_H; y++) px(CX + 11, y, 6, 1, LINEN.apronShade)
+    for (const [side, c] of [[-1, LINEN.tape], [1, LINEN.tapeShade]] as const) for (let y = 72; y < 116; y++) {
+      const x = side < 0 ? CX - 15 : CX + 11
+      if (side > 0 && y > 108) continue
+      px(x, y, 4, 1, c); if (y % 4 === 0) px(x, y, 2, 1, INK)
+    }
   }
   /** Black shop T-shirt under a red bib apron. */
   function paintTee() {
@@ -143,6 +179,38 @@ export function paintClerk(ctx: CanvasRenderingContext2D, who: StaffId, face: Fa
     for (let y = 18; y < 32; y++) { const h = Math.round(20 * Math.sqrt(Math.max(0, 1 - ((y - 34) / 21) ** 2))); px(CX + h - 5, y, 5, 1, TEE.shade) }
     rows(30, 34, (y) => 21 + (y - 30) * 0.4, TEE.apron); px(CX - 21, 34, 42, 1, TEE.apronShade)
     oval(CX, 23, 5, 4, '#fff8e7'); px(CX - 2, 21, 4, 1, TEE.apron); px(CX - 2, 23, 1, 3, TEE.apron); px(CX - 1, 24, 3, 1, TEE.apron)
+  } else if (k.cut === 'chef') {
+    px(CX - 19, 32, 3, 13, k.hair); px(CX + 16, 32, 3, 13, k.hairShade)
+    // Flat white cap with a navy band
+    rows(13, 32, (y) => (y < 16 ? 15 + (y - 13) : 18 + (y - 16) * 0.12), '#fdfcf8')
+    for (let y = 15; y < 33; y++) px(CX + 13, y, 6, 1, '#d3d8e2')
+    for (let x = -14; x < 12; x += 6) px(CX + x, 15, 1, 13, '#e6e8ee')
+    rows(28, 33, () => 20, '#27406e'); px(CX - 20, 33, 40, 1, '#1a2d52')
+    // Bushy brows, a moustache and laughter lines
+    for (const side of [-1, 1]) { px(CX + side * 8 - 4, 38, 8, 3, k.hair); px(CX + side * 8 - 4, 40, 8, 1, k.hairShade); px(CX + side * 14 - 1, 50, 2, 1, k.skinShade) }
+    px(CX - 8, 54, 16, 3, k.hair); px(CX - 9, 55, 3, 3, k.hair); px(CX + 6, 55, 3, 3, k.hairShade); px(CX - 8, 56, 16, 1, k.hairShade)
+  } else if (k.cut === 'long') {
+    rows(17, 34, (y) => 21 * Math.sqrt(Math.max(0, 1 - ((y - 38) / 21) ** 2)), k.hair)
+    for (let y = 34; y < 78; y++) { px(CX - 22, y, 6, 1, k.hair); px(CX + 16, y, 6, 1, k.hairShade) }
+    for (let x = -17; x < 17; x++) { const len = 3 + Math.round(Math.abs(x) / 2.6); px(CX + x, 33, 1, len, (x + 40) % 8 === 0 ? k.hairShade : k.hair) }
+    for (let x = -20; x < 20; x++) { const y = 25 + Math.round((x * x) / 110); px(CX + x, y, 1, 5, '#fdfcf8'); px(CX + x, y + 4, 1, 1, '#d3d8e2') }
+    px(CX - 3, 25, 6, 4, '#b3273a')
+    for (let x = -11; x < 5; x++) px(CX + x, 21 + Math.round(Math.abs(x + 4) / 5), 1, 1, k.hairLight)
+  } else if (k.cut === 'ponytail') {
+    rows(17, 33, (y) => 20 * Math.sqrt(Math.max(0, 1 - ((y - 37) / 21) ** 2)), k.hair)
+    px(CX - 20, 33, 4, 18, k.hair); px(CX - 19, 51, 2, 6, k.hair); px(CX + 16, 33, 4, 22, k.hairShade); px(CX + 17, 55, 2, 5, k.hairShade)
+    for (let x = -17; x < 17; x++) { // fringe swept to one side
+      const len = Math.max(1, 9 - Math.round((x + 17) / 5)) + (x > 11 ? 7 : 0)
+      px(CX + x, 33, 1, len, (x + 40) % 7 === 0 ? k.hairShade : k.hair)
+    }
+    for (let x = -10; x < 7; x++) px(CX + x, 23 + Math.round(Math.abs(x + 2) / 5), 1, 2, k.hairLight)
+    px(CX - 25, 44, 8, 5, LINEN.apron); px(CX - 25, 44, 8, 1, '#5b7ab8')
+  } else if (k.cut === 'parted') {
+    rows(17, 32, (y) => 20 * Math.sqrt(Math.max(0, 1 - ((y - 36) / 20) ** 2)), k.hair)
+    px(CX - 20, 31, 4, 12, k.hair); px(CX + 16, 31, 4, 12, k.hairShade)
+    for (let x = -18; x < 18; x++) { const len = 1 + Math.round(Math.abs(x + 6) / 3); px(CX + x, 32, 1, len, (x + 40) % 8 === 0 ? k.hairShade : k.hair) }
+    px(CX - 6, 18, 1, 14, k.hairShade)
+    for (let x = -2; x < 11; x++) px(CX + x, 22 + Math.round(Math.abs(x - 4) / 4), 1, 2, k.hairLight)
   } else if (k.cut === 'bun') {
     rows(18, 33, (y) => 20 * Math.sqrt(Math.max(0, 1 - ((y - 38) / 21) ** 2)), k.hair)
     px(CX - 20, 33, 4, 20, k.hair); px(CX + 16, 33, 4, 20, k.hairShade); px(CX - 19, 53, 2, 5, k.hair); px(CX + 17, 53, 2, 5, k.hairShade)
@@ -197,6 +265,11 @@ export function paintClerk(ctx: CanvasRenderingContext2D, who: StaffId, face: Fa
   else if (face.mouth === 'smile') { px(CX - 4, 57, 1, 1, INK); px(CX - 3, 58, 6, 1, INK); px(CX + 3, 57, 1, 1, INK) }
   else if (face.mouth === 'wobbly') { px(CX - 3, 59, 2, 1, INK); px(CX - 1, 58, 2, 1, INK); px(CX + 1, 59, 2, 1, INK) }
   else px(CX - 2, 58, 4, 1, INK)
+
+  if (k.cut === 'parted') { // round glasses
+    for (const side of [-1, 1]) { const x = CX + side * 8 - 6; px(x + 1, 42, 10, 1, '#7a4a2a'); px(x + 1, 54, 10, 1, '#7a4a2a'); px(x, 43, 1, 11, '#7a4a2a'); px(x + 11, 43, 1, 11, '#7a4a2a') }
+    px(CX - 2, 46, 4, 1, '#7a4a2a')
+  }
 
   // One-pixel ink outline around the silhouette
   const img = ctx.getImageData(0, 0, CLERK_W, CLERK_H)

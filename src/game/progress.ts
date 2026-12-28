@@ -25,5 +25,18 @@ export function record(p: Progress, id: string, firstTry: boolean): Progress {
   } }
 }
 
+/** Best score for each Numbers lesson. */
+const SCORES = 'machikado-numbers-v1'
+export function loadScores(): Record<string, number> {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(SCORES) ?? '{}')
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, number>) : {}
+  } catch { return {} }
+}
+export function saveScore(lesson: string, right: number) {
+  const s = loadScores()
+  try { localStorage.setItem(SCORES, JSON.stringify({ ...s, [lesson]: Math.max(s[lesson] ?? 0, right) })) } catch { /* play on without saving */ }
+}
+
 /** Unseen and missed lines weigh 32 times more than fully learned ones. */
 export const weight = (p: Progress, id: string) => 2 ** (MAX_LEVEL - (p[id]?.level ?? 0))

@@ -104,3 +104,22 @@ export const machineFront = (lit?: string) => paint(96, 120, (c, w, h) => {
     c.fillStyle = '#33261f'; c.fillRect(x + 4, y + 5, 10, 1)
   }
 })
+
+export const storeSign = () => paint(256, 32, (c, w, h) => {
+  c.fillStyle = '#fff8e7'; c.fillRect(0, 0, w, h); c.fillStyle = '#27406e'; c.fillRect(3, 3, w - 6, 1); c.fillRect(3, h - 4, w - 6, 1)
+  c.fillStyle = '#b5503c'; c.fillRect(18, 10, 12, 12); c.fillRect(w - 30, 10, 12, 12)
+  text(c, 'まちかど雑貨店', w / 2, h / 2 + 1, 24, '#27406e')
+})
+export const fittingSign = () => paint(64, 16, (c, w, h) => {
+  c.fillStyle = '#fff8e7'; c.fillRect(0, 0, w, h); text(c, '試着室', w / 2, h / 2 + 1, 12, '#5a3a24')
+})
+export const taxFreeSign = () => paint(64, 48, (c, w, h) => {
+  c.fillStyle = '#fff8e7'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8372d'; c.fillRect(0, 0, w, 30)
+  text(c, '免税', w / 2, 16, 24, '#fff8e7'); text(c, 'TAX FREE', w / 2, 40, 12, '#c8372d')
+})
+
+export const sushiNoren = () => paint(256, 72, (c, w, h) => {
+  c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, w, h); c.fillStyle = '#e2d8c2'; c.fillRect(0, h - 5, w, 5); c.fillStyle = '#27406e'; c.fillRect(0, 0, w, 8)
+  for (let i = 1; i < 4; i++) c.clearRect(i * 64 - 1, 16, 2, h)
+  text(c, 'まち', 32, 40, 24, '#27406e'); text(c, 'かど', 96, 40, 24, '#27406e'); text(c, '寿', 160, 40, 48, '#b3273a'); text(c, '司', 224, 40, 48, '#b3273a')
+})

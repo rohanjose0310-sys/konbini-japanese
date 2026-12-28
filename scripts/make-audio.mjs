@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 import { CAST, REPLIES, VOICES } from '../src/game/lines.ts'
+import { flat, toKana } from './kana.mjs'
+import { NUMBER_CAST } from '../src/game/numbers.ts'
 
 const run = promisify(execFile)
 const API = 'http://127.0.0.1:50021'
@@ -18,10 +20,11 @@ const args = process.argv.slice(2)
 const wanted = (id, file) => (args.length ? args[0] === '--all' || args.includes(id) : !existsSync(join(OUT, `${file}.m4a`)))
 const problems = []
 
-async function speak(text, kana, voice, speed, file) {
+async function speak({ jp: text, kana, romaji }, voice, speed, file) {
   const style = VOICES[voice].style
   const query = await (await fetch(`${API}/audio_query?speaker=${style}&text=${encodeURIComponent(text)}`, { method: 'POST' })).json()
-  if (plain(query.kana) !== kana) problems.push(`${file}: expected ${kana}, engine reads ${plain(query.kana)}`)
+  const heard = plain(query.kana)
+  if (kana ? heard !== kana : flat(heard) !== flat(toKana(romaji))) problems.push(`${file}: expected ${kana || flat(toKana(romaji))}, engine reads ${heard}`)
   Object.assign(query, { speedScale: speed, volumeScale: 1.2, prePhonemeLength: 0.05, postPhonemeLength: 0.1 })
   const wav = Buffer.from(await (await fetch(`${API}/synthesis?speaker=${style}`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(query),
@@ -33,11 +36,12 @@ async function speak(text, kana, voice, speed, file) {
 }
 
 const jobs = []
-const add = (l, voice, speed, file) => { if (wanted(l.id, file)) jobs.push([l.jp, l.kana, voice, speed, file]) }
+const add = (l, voice, speed, file) => { if (wanted(l.id, file)) jobs.push([l, voice, speed, file]) }
 for (const [staff, lines] of CAST)
   for (const who of staff) for (const l of lines)
-    for (const [name, speed] of Object.entries(SPEEDS)) add(l, who, speed, `${who}/${l.id}.${name}`)
+    for (const [name, speed] of Object.entries(l.oneSpeed ? { normal: SPEEDS.normal } : SPEEDS)) add(l, who, speed, `${who}/${l.id}.${name}`)
 for (const l of REPLIES) add(l, 'you', 1, `you/${l.id}`)
+for (const [who, lines] of NUMBER_CAST) for (const l of lines) add(l, who, 1, `${who}/${l.id}`)
 
 for (const d of Object.keys(VOICES)) await mkdir(join(OUT, d), { recursive: true })
 const queue = jobs.values()

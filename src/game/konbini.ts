@@ -21,6 +21,8 @@ export const BASKETS: Basket[] = [
   { id: 'evening', items: ['nikuman', 'beer'], total: 480, near: [840, 780, 408], asks: ['age'] },
   { id: 'dinner', items: ['bento', 'beer', 'tiramisu'], total: 1130, near: [1310, 1103, 1830], asks: ['heat', 'chopsticks', 'age'] },
 ]
+/** Half of all visits are paid in cash. */
+export const PAY_MIX: Pay[] = ['cash', 'cash', 'card', 'suica']
 export const PAY_LABEL: Record<Pay, string> = { card: 'Credit card', cash: 'Cash', suica: 'Suica (train card)' }
 
 export function payStep(pay: Pay, heard: StepSpec['heard'], chapter: string): StepSpec {
@@ -45,7 +47,7 @@ export const konbini: Scenario = {
   },
   plan(_mode, line, rng, last) {
     const basket = pick(BASKETS.filter((b) => b.id !== last?.id), rng)
-    const pay = pick(['card', 'cash', 'suica'] as const, rng)
+    const pay = pick(PAY_MIX, rng)
     const want = { bag: rng() < 0.4, heat: rng() < 0.6, chopsticks: rng() < 0.6, receipt: rng() < 0.4 }
     const yesNo = (yes: boolean, gotIt: string, missedIt: string): StepSpec['say'] => (yes
       ? { right: 'yes', wrong: [['no', missedIt]] }

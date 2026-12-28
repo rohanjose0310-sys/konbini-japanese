@@ -3,7 +3,7 @@ import { lineById, replyById } from './lines.ts'
 import { loadProgress, record, saveProgress } from './progress.ts'
 import { playVoice, sfx, stopVoice } from './sound.ts'
 import type { Mode, Option, ScenarioId, Step, Visit, World } from './types.ts'
-import { makeVisit, retryStep, SCENARIOS } from './visit.ts'
+import { branch, isFree, makeVisit, retryStep, SCENARIOS } from './visit.ts'
 
 /** One row on the receipt. `play` is what its speaker button plays. */
 export type Result = { id: string; romaji: string; en: string; play: string; right: boolean; reply?: string }
@@ -28,7 +28,7 @@ export function useVisit(place: ScenarioId, mode: Mode) {
   const say = useCallback(async (id: string, speed: 'normal' | 'slow' = 'normal') => {
     setTalking(true)
     const mine = ++turn.current
-    const ok = await playVoice(`${staff}/${id}.${speed}`)
+    const ok = await (lineById[id]?.oneSpeed && speed === 'slow' ? playVoice(`${staff}/${id}.normal`, 0.67) : playVoice(`${staff}/${id}.${speed}`))
     if (mine === turn.current) setTalking(false)
     return ok && mine === turn.current
   }, [staff])
@@ -63,15 +63,17 @@ export function useVisit(place: ScenarioId, mode: Mode) {
   const answer = async (o: Option) => {
     if (s.phase !== 'ask') return
     const { heard, cue } = step.spec
-    if (!step.retry) saveProgress(record(loadProgress(), step.id, o.correct))
-    const rightReply = step.kind === 'reply' || step.kind === 'start' ? replyById[step.options.find((x) => x.correct)!.id] : undefined
+    const free = isFree(step)
+    if (!step.retry && !free) saveProgress(record(loadProgress(), step.id, o.correct))
+    const rightReply = step.kind === 'choose' && o.correct ? replyById[o.id] : step.kind === 'reply' || step.kind === 'start' || step.kind === 'choose' ? replyById[step.options.find((x) => x.correct)!.id] : undefined
     const row: Result = heard
       ? { id: step.id, romaji: heard.romaji, en: heard.en, play: `${staff}/${heard.id}.normal`, right: o.correct, reply: rightReply?.id }
       : { id: step.id, romaji: rightReply!.romaji, en: rightReply!.en, play: `you/${rightReply!.id}`, right: o.correct }
+    const went = branch(s.visit, s.queue, s.at, o, loadProgress())
     setS((p) => ({
-      ...p, phase: 'answered', picked: o,
-      queue: o.correct ? p.queue : [...p.queue, retryStep(p.visit, step)],
-      results: step.retry ? p.results : [...p.results, row],
+      ...p, phase: 'answered', picked: o, visit: went.visit,
+      queue: o.correct ? went.queue : [...went.queue, retryStep(p.visit, step)],
+      results: step.retry || free ? p.results : [...p.results, row],
       world: SCENARIOS[p.visit.scenario].react(p.world, step, o, p.visit.plan),
     }))
     turn.current++; setTalking(false); stopVoice()
@@ -81,6 +83,7 @@ export function useVisit(place: ScenarioId, mode: Mode) {
     if (mine !== turn.current) return
     if (!rightReply) await say(heard!.id)
     else if (!o.correct) await say('confused')
+    else if (step.kind === 'choose' && ['whatis', 'flavour', 'cost', 'others', 'omakase'].includes(o.id)) return // their answer is the next question
     else await say(cue ? cue.then : heard!.topic === 'heat' && o.id === 'yes' ? 'wait' : 'ack')
   }
 

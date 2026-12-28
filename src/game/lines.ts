@@ -1,4 +1,5 @@
 // Every spoken line in the game. Voices are generated from this file by scripts/make-audio.mjs.
+import { IZAKAYA_MENU, menuLines, SUSHI_MENU, totalLines } from './menu.ts'
 import type { ReplyLine, StaffId, StaffLine } from './types.ts'
 
 const s = (
@@ -53,9 +54,6 @@ export const IZAKAYA_LINES: StaffLine[] = [
   s('otoshi-a', 'otoshi', 'こちら、お通しです。', 'コチラオトオシデス', 'Kochira, otooshi desu.', 'Here is your starter (added to the bill).', ['otooshi', 'small starter, charged per person']),
   s('food-a', 'food', 'ご注文はお決まりですか？', 'ゴチュウモンワオキマリデスカ', 'Gochuumon wa okimari desu ka?', 'Have you decided what to order?', ['gochuumon', 'order']),
   s('food-b', 'food', 'お食事はお決まりですか？', 'オショクジワオキマリデスカ', 'Oshokuji wa okimari desu ka?', 'Have you decided on food?', ['oshokuji', 'food / meal']),
-  s('rec-yakitori', 'recommend', '今日のおすすめは、焼き鳥です。', 'キョオノオススメワヤキトリデス', 'Kyou no osusume wa, yakitori desu.', "Today's recommendation is yakitori.", ['osusume', 'recommendation']),
-  s('rec-tamago', 'recommend', '今日のおすすめは、だし巻き卵です。', 'キョオノオススメワダシマキタマゴデス', 'Kyou no osusume wa, dashimaki tamago desu.', "Today's recommendation is rolled omelette.", ['tamago', 'egg']),
-  s('rec-takoyaki', 'recommend', '今日のおすすめは、たこ焼きです。', 'キョオノオススメワタコヤキデス', 'Kyou no osusume wa, takoyaki desu.', "Today's recommendation is takoyaki.", ['tako', 'octopus']),
   s('sauce-a', 'sauce', 'タレと塩、どちらにしますか？', 'タレトシオドチラニシマスカ', 'Tare to shio, dochira ni shimasu ka?', 'Sauce or salt, which would you like?', ['shio', 'salt (tare = sauce)']),
   s('confirm-a', 'confirm', '以上でよろしいですか？', 'イジョオデヨロシイデスカ', 'Ijou de yoroshii desu ka?', 'Is that everything?', ['ijou', "that's all"]),
   s('refill-a', 'refill', 'おかわりはいかがですか？', 'オカワリワイカガデスカ', 'Okawari wa ikaga desu ka?', 'Would you like another drink?', ['okawari', 'refill / another one']),
@@ -63,15 +61,34 @@ export const IZAKAYA_LINES: StaffLine[] = [
   s('last-a', 'last', 'ラストオーダーですが、ご注文はございますか？', 'ラストオオダアデスガゴチュウモンワゴザイマスカ', 'Rasuto oodaa desu ga, gochuumon wa gozaimasu ka?', "It's last orders. Would you like anything?", ['rasuto oodaa', 'last orders']),
   s('split-a', 'split', 'お会計は、ご一緒ですか？別々ですか？', 'オカイケエワゴイッショデスカベツベツデスカ', 'Okaikei wa, goissho desu ka? Betsubetsu desu ka?', 'Paying together, or separately?', ['betsubetsu', 'separately']),
   s('cashonly-a', 'cashonly', 'お支払いは、現金のみですが、よろしいですか？', 'オシハライワゲンキンノミデスガヨロシイデスカ', 'Oshiharai wa, genkin nomi desu ga, yoroshii desu ka?', "It's cash only. Is that okay?", ['genkin nomi', 'cash only']),
-  s('total-2380-a', 'total', '二千三百八十円です。', 'ニセンサンビャクハチジュウエンデス', 'Nisen sanbyaku hachijuu en desu.', '¥2,380', ['nisen sanbyaku hachijuu', '2,380']),
-  s('total-2380-b', 'total', 'お会計、二千三百八十円になります。', 'オカイケエニセンサンビャクハチジュウエンニナリマス', 'Okaikei, nisen sanbyaku hachijuu en ni narimasu.', '¥2,380', ['nisen sanbyaku hachijuu', '2,380']),
-  s('total-3430-a', 'total', '三千四百三十円です。', 'サンゼンヨンヒャクサンジュウエンデス', 'Sanzen yonhyaku sanjuu en desu.', '¥3,430', ['sanzen yonhyaku sanjuu', '3,430']),
-  s('total-3430-b', 'total', 'お会計、三千四百三十円になります。', 'オカイケエサンゼンヨンヒャクサンジュウエンニナリマス', 'Okaikei, sanzen yonhyaku sanjuu en ni narimasu.', '¥3,430', ['sanzen yonhyaku sanjuu', '3,430']),
-  s('total-2080-a', 'total', '二千八十円です。', 'ニセンハチジュウエンデス', 'Nisen hachijuu en desu.', '¥2,080', ['nisen hachijuu', '2,080']),
-  s('total-2080-b', 'total', 'お会計、二千八十円になります。', 'オカイケエニセンハチジュウエンニナリマス', 'Okaikei, nisen hachijuu en ni narimasu.', '¥2,080', ['nisen hachijuu', '2,080']),
-  s('total-3060-a', 'total', '三千六十円です。', 'サンゼンロクジュウエンデス', 'Sanzen rokujuu en desu.', '¥3,060', ['sanzen rokujuu', '3,060']),
-  s('total-3060-b', 'total', 'お会計、三千六十円になります。', 'オカイケエサンゼンロクジュウエンニナリマス', 'Okaikei, sanzen rokujuu en ni narimasu.', '¥3,060', ['sanzen rokujuu', '3,060']),
+  s('howmany-a', 'howmany', '何本になさいますか？', 'ナンボンニナサイマスカ', 'Nanbon ni nasaimasu ka?', 'How many sticks would you like?', ['nanbon', 'how many sticks']),
+  s('soldout-a', 'soldout', 'すみません、今日は売り切れです。', 'スミマセンキョオワウリキレデス', 'Sumimasen, kyou wa urikire desu.', "Sorry, it's sold out today.", ['urikire', 'sold out']),
+  s('taste-a', 'taste', 'お味は、いかがですか？', 'オアジワイカガデスカ', 'Oaji wa, ikaga desu ka?', 'How does it taste?', ['oaji', 'taste']),
+  ...menuLines(IZAKAYA_MENU),
+  ...totalLines(750, 4750),
   ...PAY,
+]
+
+const SHARED_WITH_SUSHI = ['party', 'seat', 'guide', 'split', 'cashonly', 'soldout', 'taste', 'pay']
+export const SUSHI_LINES: StaffLine[] = [
+  ...IZAKAYA_LINES.filter((l) => SHARED_WITH_SUSHI.includes(l.topic)),
+  s('allergy-a', 'allergy', 'アレルギーは、ございますか？', 'アレルギイワゴザイマスカ', 'Arerugii wa, gozaimasu ka?', 'Do you have any allergies?', ['arerugii', 'allergy']),
+  s('agari-a', 'agari', 'あがり、どうぞ。', 'アガリドオゾ', 'Agari, douzo.', 'Here is your green tea.', ['agari', 'tea, in sushi shops only']),
+  s('start-a', 'start', '何から、握りましょうか？', 'ナニカラニギリマショオカ', 'Nani kara, nigirimashou ka?', 'What shall I make first?', ['nani kara', 'starting with what']),
+  s('next-a', 'next', '次は、何を握りましょうか？', 'ツギワナニオニギリマショオカ', 'Tsugi wa, nani o nigirimashou ka?', 'What shall I make next?', ['tsugi', 'next']),
+  s('howmany-kan', 'howmany', '何貫になさいますか？', 'ナンカンニナサイマスカ', 'Nankan ni nasaimasu ka?', 'How many pieces would you like?', ['nankan', 'how many pieces']),
+  s('wasabi-a', 'wasabi', 'わさびは、大丈夫ですか？', 'ワサビワダイジョオブデスカ', 'Wasabi wa, daijoubu desu ka?', 'Is wasabi okay?', ['wasabi', 'wasabi']),
+  s('asis-a', 'asis', 'お醤油なしで、そのままどうぞ。', 'オショオユナシデソノママドオゾ', 'Oshouyu nashi de, sono mama douzo.', 'Please eat it just as it is, without soy sauce.', ['sono mama', 'just as it is']),
+  s('flavour-fatty', 'flavour', '脂が多くて、とろけますよ。', 'アブラガオオクテトロケマスヨ', 'Abura ga ookute, torokemasu yo.', "It's fatty and melts in your mouth.", ['abura ga ookute', 'lots of fat']),
+  s('flavour-light', 'flavour', 'さっぱりしていますよ。', 'サッパリシテイマスヨ', 'Sappari shite imasu yo.', "It's light and clean.", ['sappari', 'light, refreshing']),
+  s('flavour-sweet', 'flavour', '甘くて、やわらかいですよ。', 'アマクテヤワラカイデスヨ', 'Amakute, yawarakai desu yo.', "It's sweet and soft.", ['amakute', 'sweet']),
+  s('flavour-crunchy', 'flavour', 'コリコリしていますよ。', 'コリコリシテイマスヨ', 'Korikori shite imasu yo.', "It's crunchy.", ['korikori', 'crunchy']),
+  s('flavour-sour', 'flavour', '少し、すっぱいですよ。', 'スコシスッパイデスヨ', 'Sukoshi, suppai desu yo.', "It's a little sour.", ['suppai', 'sour']),
+  s('compare-ootoro', 'compare', '大トロは、中トロより脂が多いです。', 'オオトロワチュウトロヨリアブラガオオイデス', 'Ootoro wa, chuutoro yori abura ga ooi desu.', 'Otoro is fattier than chutoro.', ['yori ooi', 'more than']),
+  s('compare-chuutoro', 'compare', '中トロは、赤身より高いです。', 'チュウトロワアカミヨリタカイデス', 'Chuutoro wa, akami yori takai desu.', 'Chutoro is more expensive than akami.', ['yori takai', 'more expensive than']),
+  s('compare-akami', 'compare', '赤身は、大トロより安いです。', 'アカミワオオトロヨリヤスイデス', 'Akami wa, ootoro yori yasui desu.', 'Akami is cheaper than otoro.', ['yori yasui', 'cheaper than']),
+  ...menuLines(SUSHI_MENU),
+  ...totalLines(300, 5600),
 ]
 
 export const RAMEN_LINES: StaffLine[] = [
@@ -101,6 +118,47 @@ export const RAMEN_LINES: StaffLine[] = [
   s('serve-shio', 'serve', 'お待たせしました、塩ラーメンです。', 'オマタセシマシタシオラアメンデス', 'Omatase shimashita, shio raamen desu.', 'Sorry to keep you waiting. Salt ramen.', ['shio', 'salt']),
   s('hot-a', 'hot', '器が熱いので、お気をつけください。', 'ウツワガアツイノデオキオツケクダサイ', 'Utsuwa ga atsui node, oki o tsuke kudasai.', 'Careful, the bowl is hot.', ['atsui', 'hot']),
   s('more-a', 'more', '替え玉はいかがですか？', 'カエダマワイカガデスカ', 'Kaedama wa ikaga desu ka?', 'Would you like extra noodles?', ['kaedama', 'a second serving of noodles']),
+]
+
+export const STORE_LINES: StaffLine[] = [
+  s('look-a', 'look', '何かお探しですか？', 'ナニカオサガシデスカ', 'Nanika osagashi desu ka?', 'Are you looking for something?', ['osagashi', 'looking for']),
+  s('tryok-a', 'tryok', 'ご試着もできますので、お気軽にどうぞ。', 'ゴシチャクモデキマスノデオキガルニドオゾ', 'Goshichaku mo dekimasu node, okigaru ni douzo.', "You're welcome to try it on.", ['shichaku', 'trying clothes on']),
+  s('colour-a', 'colour', '色違いもございます。', 'イロチガイモゴザイマス', 'Iro-chigai mo gozaimasu.', 'It comes in other colours too.', ['iro', 'colour']),
+  s('lastone-a', 'lastone', 'こちら、最後の一点です。', 'コチラサイゴノイッテンデス', 'Kochira, saigo no itten desu.', 'This is the last one.', ['saigo', 'last']),
+  s('price-2900', 'price', '二千九百円です。', 'ニセンキュウヒャクエンデス', 'Nisen kyuuhyaku en desu.', '¥2,900', ['nisen kyuuhyaku', '2,900']),
+  s('price-4950', 'price', '四千九百五十円です。', 'ヨンセンキュウヒャクゴジュウエンデス', 'Yonsen kyuuhyaku gojuu en desu.', '¥4,950', ['yonsen kyuuhyaku gojuu', '4,950']),
+  s('price-1650', 'price', '千六百五十円です。', 'センロッピャクゴジュウエンデス', 'Sen roppyaku gojuu en desu.', '¥1,650', ['sen roppyaku gojuu', '1,650']),
+  s('price-6600', 'price', '六千六百円です。', 'ロクセンロッピャクエンデス', 'Rokusen roppyaku en desu.', '¥6,600', ['rokusen roppyaku', '6,600']),
+  s('room-a', 'room', '試着室はこちらです。', 'シチャクシツワコチラデス', 'Shichakushitsu wa kochira desu.', 'The fitting room is this way.', ['shichakushitsu', 'fitting room']),
+  s('shoes-a', 'shoes', '靴を脱いで、お上がりください。', 'クツオヌイデオアガリクダサイ', 'Kutsu o nuide, oagari kudasai.', 'Please take your shoes off first.', ['kutsu', 'shoes']),
+  s('size-a', 'size', 'サイズはいかがですか？', 'サイズワイカガデスカ', 'Saizu wa ikaga desu ka?', 'How is the size?', ['saizu', 'size']),
+  s('bring-l', 'bring', 'エルサイズをお持ちします。', 'エルサイズオオモチシマス', 'Eru saizu o omochi shimasu.', "I'll bring you a large.", ['eru', 'L (large)']),
+  s('bring-s', 'bring', 'エスサイズをお持ちします。', 'エスサイズオオモチシマス', 'Esu saizu o omochi shimasu.', "I'll bring you a small.", ['esu', 'S (small)']),
+  s('gift-a', 'gift', 'ご自宅用ですか？プレゼント用ですか？', 'ゴジタクヨオデスカプレゼントヨオデスカ', 'Gojitaku-you desu ka? Purezento-you desu ka?', 'Is it for yourself, or a gift?', ['gojitaku', 'your own home']),
+  s('gift-b', 'gift', 'プレゼント用ですか？', 'プレゼントヨオデスカ', 'Purezento-you desu ka?', 'Is it a gift?', ['purezento', 'gift']),
+  s('ribbon-a', 'ribbon', 'リボンは、赤と青、どちらになさいますか？', 'リボンワアカトアオドチラニナサイマスカ', 'Ribon wa, aka to ao, dochira ni nasaimasu ka?', 'Red or blue ribbon, which would you like?', ['aka to ao', 'red and blue']),
+  s('fragile-a', 'fragile', '割れ物ですので、お包みしますね。', 'ワレモノデスノデオツツミシマスネ', 'Waremono desu node, otsutsumi shimasu ne.', "It's fragile, so I'll wrap it up.", ['waremono', 'fragile item']),
+  s('taxfree-a', 'taxfree', '免税をご利用ですか？', 'メンゼエオゴリヨオデスカ', 'Menzei o goriyou desu ka?', 'Would you like to shop tax-free?', ['menzei', 'tax-free']),
+  s('taxfree-b', 'taxfree', '免税の手続きをなさいますか？', 'メンゼエノテツズキオナサイマスカ', 'Menzei no tetsuzuki o nasaimasu ka?', 'Would you like to do the tax-free process?', ['menzei', 'tax-free']),
+  s('passport-a', 'passport', 'パスポートをお願いします。', 'パスポオトオオネガイシマス', 'Pasupooto o onegaishimasu.', 'Your passport, please.', ['pasupooto', 'passport']),
+  s('passport-b', 'passport', 'パスポートを拝見します。', 'パスポオトオハイケンシマス', 'Pasupooto o haiken shimasu.', 'May I see your passport?', ['haiken', 'look at (very polite)']),
+  s('refund-a', 'refund', '税金は、出国のときに、空港で返金されます。', 'ゼエキンワシュッコクノトキニクウコオデヘンキンサレマス', 'Zeikin wa, shukkoku no toki ni, kuukou de henkin saremasu.', 'You get the tax back at the airport when you leave.', ['henkin', 'refund']),
+  s('storebag-a', 'storebag', '袋は有料ですが、ご利用ですか？', 'フクロワユウリョオデスガゴリヨオデスカ', 'Fukuro wa yuuryou desu ga, goriyou desu ka?', 'Bags cost extra. Would you like one?', ['yuuryou', 'costs money']),
+  s('storebag-b', 'storebag', '紙袋は二十円ですが、お付けしますか？', 'カミブクロワニジュウエンデスガオツケシマスカ', 'Kamibukuro wa nijuu en desu ga, otsuke shimasu ka?', 'A paper bag is 20 yen. Shall I add one?', ['kamibukuro', 'paper bag']),
+  s('total-3450-a', 'total', '三千四百五十円です。', 'サンゼンヨンヒャクゴジュウエンデス', 'Sanzen yonhyaku gojuu en desu.', '¥3,450', ['sanzen yonhyaku gojuu', '3,450']),
+  s('total-3450-b', 'total', 'お会計、三千四百五十円になります。', 'オカイケエサンゼンヨンヒャクゴジュウエンニナリマス', 'Okaikei, sanzen yonhyaku gojuu en ni narimasu.', '¥3,450', ['sanzen yonhyaku gojuu', '3,450']),
+  s('total-5850-a', 'total', '五千八百五十円です。', 'ゴセンハッピャクゴジュウエンデス', 'Gosen happyaku gojuu en desu.', '¥5,850', ['gosen happyaku gojuu', '5,850']),
+  s('total-5850-b', 'total', 'お会計、五千八百五十円になります。', 'オカイケエゴセンハッピャクゴジュウエンニナリマス', 'Okaikei, gosen happyaku gojuu en ni narimasu.', '¥5,850', ['gosen happyaku gojuu', '5,850']),
+  s('total-4310-a', 'total', '四千三百十円です。', 'ヨンセンサンビャクジュウエンデス', 'Yonsen sanbyaku juu en desu.', '¥4,310', ['yonsen sanbyaku juu', '4,310']),
+  s('total-4310-b', 'total', 'お会計、四千三百十円になります。', 'オカイケエヨンセンサンビャクジュウエンニナリマス', 'Okaikei, yonsen sanbyaku juu en ni narimasu.', '¥4,310', ['yonsen sanbyaku juu', '4,310']),
+  s('total-7920-a', 'total', '七千九百二十円です。', 'ナナセンキュウヒャクニジュウエンデス', 'Nanasen kyuuhyaku nijuu en desu.', '¥7,920', ['nanasen kyuuhyaku nijuu', '7,920']),
+  s('total-7920-b', 'total', 'お会計、七千九百二十円になります。', 'オカイケエナナセンキュウヒャクニジュウエンニナリマス', 'Okaikei, nanasen kyuuhyaku nijuu en ni narimasu.', '¥7,920', ['nanasen kyuuhyaku nijuu', '7,920']),
+  s('times-a', 'times', 'お支払い回数は？', 'オシハライカイスウワ', 'Oshiharai kaisuu wa?', 'How many payments?', ['kaisuu', 'number of times']),
+  s('times-b', 'times', 'お支払いは、一括でよろしいですか？', 'オシハライワイッカツデヨロシイデスカ', 'Oshiharai wa, ikkatsu de yoroshii desu ka?', 'Is it okay to pay all at once?', ['ikkatsu', 'one payment']),
+  s('pin-a', 'pin', '暗証番号をお願いします。', 'アンショオバンゴオオオネガイシマス', 'Anshou bangou o onegaishimasu.', 'Please enter your PIN.', ['anshou bangou', 'PIN']),
+  s('returns-a', 'returns', '返品や交換は、レシートをお持ちください。', 'ヘンピンヤコオカンワレシイトオオモチクダサイ', 'Henpin ya koukan wa, reshiito o omochi kudasai.', 'Bring the receipt for returns or exchanges.', ['henpin', 'return']),
+  s('carry-a', 'carry', '出口まで、お持ちします。', 'デグチマデオモチシマス', 'Deguchi made, omochi shimasu.', "I'll carry it to the exit for you.", ['deguchi', 'exit']),
+  ...PAY,
 ]
 
 const r = (id: string, jp: string, kana: string, romaji: string, en: string): ReplyLine =>
@@ -143,27 +201,63 @@ export const REPLIES: ReplyLine[] = [
   r('light', '薄めでお願いします。', 'ウスメデオネガイシマス', 'Usume de onegaishimasu', 'Light, please'),
   r('nogarlic', 'ニンニク抜きでお願いします。', 'ニンニクヌキデオネガイシマス', 'Ninniku nuki de onegaishimasu', 'No garlic, please'),
   r('kaedama', '替え玉お願いします。', 'カエダマオネガイシマス', 'Kaedama onegaishimasu', 'Extra noodles, please'),
+  r('look', '見ているだけです。', 'ミテイルダケデス', 'Mite iru dake desu', 'Just looking'),
+  r('howmuch', 'これ、いくらですか？', 'コレイクラデスカ', 'Kore, ikura desu ka?', 'How much is this?'),
+  r('trythis', '試着してもいいですか？', 'シチャクシテモイイデスカ', 'Shichaku shite mo ii desu ka?', 'Can I try this on?'),
+  r('justright', 'ちょうどいいです。', 'チョオドイイデス', 'Choudo ii desu', "It's just right"),
+  r('bigger', 'もう少し大きいの、ありますか？', 'モオスコシオオキイノアリマスカ', 'Mou sukoshi ookii no, arimasu ka?', 'Do you have a bigger one?'),
+  r('smaller', 'もう少し小さいの、ありますか？', 'モオスコシチイサイノアリマスカ', 'Mou sukoshi chiisai no, arimasu ka?', 'Do you have a smaller one?'),
+  r('kudasai', 'これ、ください。', 'コレクダサイ', 'Kore, kudasai', "I'll take this, please"),
+  r('forme', '自宅用です。', 'ジタクヨオデス', 'Jitaku-you desu', "It's for me"),
+  r('forgift', 'プレゼント用です。', 'プレゼントヨオデス', 'Purezento-you desu', "It's a gift"),
+  r('red', '赤でお願いします。', 'アカデオネガイシマス', 'Aka de onegaishimasu', 'Red, please'),
+  r('blue', '青でお願いします。', 'アオデオネガイシマス', 'Ao de onegaishimasu', 'Blue, please'),
+  r('here', 'はい、どうぞ。', 'ハイドオゾ', 'Hai, douzo', 'Here you are'),
+  r('ikkatsu', '一括でお願いします。', 'イッカツデオネガイシマス', 'Ikkatsu de onegaishimasu', 'All at once, please'),
+  r('nikai', '二回でお願いします。', 'ニカイデオネガイシマス', 'Nikai de onegaishimasu', 'In two payments, please'),
+  r('whatis', 'それは、なんですか？', 'ソレワナンデスカ', 'Sore wa, nan desu ka?', "What's that?"),
+  r('cost', 'それは、いくらですか？', 'ソレワイクラデスカ', 'Sore wa, ikura desu ka?', 'How much is that?'),
+  r('takeit', 'じゃあ、それにします。', 'ジャアソレニシマス', 'Jaa, sore ni shimasu', "OK, I'll have that"),
+  r('others', 'ほかに、おすすめはありますか？', 'ホカニオススメワアリマスカ', 'Hoka ni, osusume wa arimasu ka?', 'Do you recommend anything else?'),
+  r('notforme', 'すみません、ちょっと苦手です。', 'スミマセンチョットニガテデス', 'Sumimasen, chotto nigate desu', "Sorry, it's not really for me"),
+  r('ippon', '一本ください。', 'イッポンクダサイ', 'Ippon kudasai', 'One stick, please'),
+  r('nihon', '二本ください。', 'ニホンクダサイ', 'Nihon kudasai', 'Two sticks, please'),
+  r('sanbon', '三本ください。', 'サンボンクダサイ', 'Sanbon kudasai', 'Three sticks, please'),
+  r('oishii', 'おいしいです！', 'オイシイデス', 'Oishii desu!', "It's delicious!"),
+  r('flavour', 'どんな味ですか？', 'ドンナアジデスカ', 'Donna aji desu ka?', 'What does it taste like?'),
+  r('ikkan', '一貫ください。', 'イッカンクダサイ', 'Ikkan kudasai', 'One piece, please'),
+  r('nikan', '二貫ください。', 'ニカンクダサイ', 'Nikan kudasai', 'Two pieces, please'),
+  r('nowasabi', 'わさび抜きでお願いします。', 'ワサビヌキデオネガイシマス', 'Wasabi nuki de onegaishimasu', 'No wasabi, please'),
+  r('noallergy', 'いいえ、ありません。', 'イイエアリマセン', 'Iie, arimasen', "No, I don't have any"),
+  r('prawns', 'エビのアレルギーがあります。', 'エビノアレルギイガアリマス', 'Ebi no arerugii ga arimasu', "I'm allergic to prawns"),
   r('again', 'もう一度お願いします。', 'モオイチドオネガイシマス', 'Mou ichido onegaishimasu', 'Once more, please'),
   r('slowly', 'ゆっくりお願いします。', 'ユックリオネガイシマス', 'Yukkuri onegaishimasu', 'Slowly, please'),
   r('thanks', 'ありがとうございます。', 'アリガトオゴザイマス', 'Arigatou gozaimasu', 'Thank you'),
 ]
 
-export const lineById = Object.fromEntries([...KONBINI_LINES, ...IZAKAYA_LINES, ...RAMEN_LINES, ...AMBIENT].map((l) => [l.id, l])) as Record<string, StaffLine>
+export const lineById = Object.fromEntries([...KONBINI_LINES, ...IZAKAYA_LINES, ...RAMEN_LINES, ...STORE_LINES, ...SUSHI_LINES, ...AMBIENT].map((l) => [l.id, l])) as Record<string, StaffLine>
 export const replyById = Object.fromEntries(REPLIES.map((l) => [l.id, l])) as Record<string, ReplyLine>
 
 /** VOICEVOX style ids. Credits for each voice are shown on the credits screen. */
-export const VOICES: Record<StaffId | 'you', { style: number; credit: string; label: string; slip: string }> = {
+export const VOICES: Record<StaffId | 'you' | 'coach', { style: number; credit: string; label: string; slip: string }> = {
   sora: { style: 16, credit: 'VOICEVOX:九州そら', label: 'Konbini, woman', slip: 'そら' },
   takehiro: { style: 11, credit: 'VOICEVOX:玄野武宏', label: 'Konbini, man', slip: 'たけひろ' },
   ryusei: { style: 13, credit: 'VOICEVOX:青山龍星', label: 'Izakaya, man', slip: 'りゅうせい' },
   tsumugi: { style: 8, credit: 'VOICEVOX:春日部つむぎ', label: 'Izakaya, woman', slip: 'つむぎ' },
   sorin: { style: 53, credit: 'VOICEVOX:麒ヶ島宗麟', label: 'Ramen shop, man', slip: 'そうりん' },
   himari: { style: 14, credit: 'VOICEVOX:冥鳴ひまり', label: 'Ramen shop, woman', slip: 'ひまり' },
-  you: { style: 2, credit: 'VOICEVOX:四国めたん', label: 'You', slip: '' },
+  shiro: { style: 23, credit: 'VOICEVOX:WhiteCUL', label: 'Store, woman', slip: 'しろ' },
+  akashi: { style: 52, credit: 'VOICEVOX:雀松朱司', label: 'Store, man', slip: 'あかし' },
+  jii: { style: 42, credit: 'VOICEVOX:ちび式じい', label: 'Sushi counter, man', slip: 'しき' },
+  itako: { style: 109, credit: 'VOICEVOX:東北イタコ', label: 'Sushi counter, woman', slip: 'いたこ' },
+  coach: { style: 107, credit: 'VOICEVOX:東北ずん子', label: 'Numbers', slip: '' },
+  you: { style: 100, credit: 'VOICEVOX:黒沢冴白', label: 'You', slip: '' },
 }
 /** Which staff say which lines, so only the audio the game uses is generated. */
 export const CAST: [staff: StaffId[], lines: StaffLine[]][] = [
   [['sora', 'takehiro'], [...KONBINI_LINES, ...AMBIENT]],
   [['ryusei', 'tsumugi'], [...IZAKAYA_LINES, ...AMBIENT]],
   [['sorin', 'himari'], [...RAMEN_LINES, ...AMBIENT]],
+  [['shiro', 'akashi'], [...STORE_LINES, ...AMBIENT]],
+  [['jii', 'itako'], [...SUSHI_LINES, ...AMBIENT]],
 ]

@@ -8,10 +8,11 @@ export function stopVoice() {
 }
 
 /** Resolves true when the clip finishes, false if it was cut off or could not play. */
-export function playVoice(path: string): Promise<boolean> {
+export function playVoice(path: string, rate = 1): Promise<boolean> {
   stopVoice()
   return new Promise((resolve) => {
     const audio = new Audio(`${import.meta.env.BASE_URL}audio/${path}.m4a`)
+    audio.playbackRate = rate // browsers keep the pitch when slowing down
     const me = { audio, finish: resolve }
     const end = (ok: boolean) => { if (current === me) current = null; resolve(ok) }
     current = me

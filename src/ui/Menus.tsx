@@ -1,19 +1,25 @@
 import { useState } from 'react'
 import { AMBIENT, REPLIES, VOICES } from '../game/lines.ts'
+import { IZAKAYA_MENU, SUSHI_MENU, type Dish } from '../game/menu.ts'
 import { loadProgress, MAX_LEVEL } from '../game/progress.ts'
+import { capital } from '../game/reading.ts'
 import { playVoice } from '../game/sound.ts'
 import type { ScenarioId } from '../game/types.ts'
 import { SCENARIOS } from '../game/visit.ts'
 import { Speaker } from './Counter.tsx'
 
 const PLACES = Object.values(SCENARIOS)
+const MENUS: Partial<Record<ScenarioId, Dish[]>> = { izakaya: IZAKAYA_MENU, sushi: SUSHI_MENU }
 /** Where each reply is used. Anything missing from here is useful everywhere. */
 const USED_IN: Record<string, ScenarioId[]> = {}
 const useIn = (places: ScenarioId[], ids: string) => ids.split(' ').forEach((id) => { USED_IN[id] = places })
-useIn(['konbini'], 'none')
-useIn(['konbini', 'izakaya'], 'card cash suica')
-useIn(['izakaya', 'ramen'], 'recommend gochisou itadaki')
-useIn(['izakaya'], 'notyet one two fine beer1 beer2 tea1 tea2 call this tare shio omakase thatsall refill bill together separate')
+useIn(['konbini', 'store'], 'none')
+useIn(['konbini', 'izakaya', 'store', 'sushi'], 'card cash suica')
+useIn(['store'], 'look howmuch trythis justright bigger smaller kudasai forme forgift red blue here ikkatsu nikai')
+useIn(['izakaya', 'ramen', 'sushi'], 'recommend gochisou itadaki')
+useIn(['izakaya', 'sushi'], 'one two fine omakase thatsall bill together separate whatis cost takeit others notforme oishii')
+useIn(['izakaya'], 'notyet beer1 beer2 tea1 tea2 call this tare shio refill ippon nihon sanbon')
+useIn(['sushi'], 'flavour ikkan nikan nowasabi noallergy prawns')
 useIn(['ramen'], 'change howto firm soft regular strong light nogarlic kaedama')
 
 const PlacePicker = ({ place, setPlace, blurbs }: { place: ScenarioId; setPlace: (p: ScenarioId) => void; blurbs?: boolean }) => (
@@ -22,7 +28,7 @@ const PlacePicker = ({ place, setPlace, blurbs }: { place: ScenarioId; setPlace:
   </div>
 )
 
-export function Title({ place, setPlace, go }: { place: ScenarioId; setPlace: (p: ScenarioId) => void; go: (s: 'listen' | 'reply' | 'phrases' | 'credits') => void }) {
+export function Title({ place, setPlace, go }: { place: ScenarioId; setPlace: (p: ScenarioId) => void; go: (s: 'listen' | 'reply' | 'numbers' | 'phrases' | 'credits') => void }) {
   return (
     <main className="title">
       <h1>Machikado</h1>
@@ -31,6 +37,7 @@ export function Title({ place, setPlace, go }: { place: ScenarioId; setPlace: (p
       <nav>
         <button className="mode" onClick={() => go('listen')}><b>Listen</b><span>Hear the staff, pick what it means</span></button>
         <button className="mode reply" onClick={() => go('reply')}><b>Reply</b><span>Hear the staff, pick what to say back</span></button>
+        <button className="mode count-up" onClick={() => go('numbers')}><b>Numbers</b><span>Learn prices, then pay in cash</span></button>
       </nav>
       <div className="pair"><button className="small" onClick={() => go('phrases')}>Phrasebook</button><button className="small" onClick={() => go('credits')}>Credits</button></div>
     </main>
@@ -52,8 +59,11 @@ export function Phrasebook({ start, close }: { start: ScenarioId; close: () => v
       </div>
       <h2>You say</h2>
       <ul>{REPLIES.filter((r) => USED_IN[r.id]?.includes(place) ?? true).map((r) => <Row key={r.id} romaji={r.romaji} en={r.en} play={() => playVoice(`you/${r.id}`)} />)}</ul>
+      {MENUS[place] && <><h2>On the menu</h2>
+        <ul>{MENUS[place].map((d) => <Row key={d.id} romaji={`${capital(d.romaji)}: ${d.is.toLowerCase()}`} en={d.explain[1]} level={progress[`explain-${d.id}`]?.level ?? 0}
+          play={async () => { if (await playVoice(`${who}/open-${d.id}.normal`, slow ? 0.67 : 1)) await playVoice(`${who}/explain-${d.id}.normal`, slow ? 0.67 : 1) }} />)}</ul></>}
       <h2>You hear</h2>
-      <ul>{[...lines, ...AMBIENT].map((l) => <Row key={l.id} romaji={l.romaji} en={l.en} level={l.topic === 'ambient' ? undefined : progress[l.id]?.level ?? 0}
+      <ul>{[...lines.filter((l) => !l.oneSpeed), ...AMBIENT].map((l) => <Row key={l.id} romaji={l.romaji} en={l.en} level={l.topic === 'ambient' ? undefined : progress[l.id]?.level ?? 0}
         play={() => playVoice(`${who}/${l.id}.${slow ? 'slow' : 'normal'}`)} />)}</ul>
     </main>
   )

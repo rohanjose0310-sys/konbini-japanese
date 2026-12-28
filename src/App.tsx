@@ -5,13 +5,14 @@ import { SCENARIOS } from './game/visit.ts'
 import { Shop, type SceneState } from './scene/Shop.tsx'
 import { Counter } from './ui/Counter.tsx'
 import { Credits, Phrasebook, Title } from './ui/Menus.tsx'
+import { Numbers } from './ui/Numbers.tsx'
 
-type Screen = 'title' | 'phrases' | 'credits' | Mode
+type Screen = 'title' | 'numbers' | 'phrases' | 'credits' | Mode
 const portrait = () => innerWidth < innerHeight
 /** What each place looks like behind the title. */
 const idle = (place: ScenarioId): SceneState => ({
   place, staff: SCENARIOS[place].staff[0], mood: 'calm', talking: false, display: 'OPEN', lift: portrait() ? 0.17 : 0.02,
-  world: place === 'konbini' ? { onigiri: true, ramen: true } : place === 'izakaya' ? { beer: true, otoshi: true, yakitori: true } : { shoyu: true, egg: true, water: true },
+  world: place === 'konbini' ? { onigiri: true, ramen: true } : place === 'izakaya' ? { beer: true, otoshi: true, 'dish-0-negima-3': true } : place === 'ramen' ? { shoyu: true, egg: true, water: true } : place === 'store' ? { gift: true, red: true } : { agari: true, 'dish-0-ootoro-2': true, 'dish-1-akami-2': true },
 })
 
 export function App() {
@@ -28,6 +29,7 @@ export function App() {
       {shop}
       {!ready && <p className="loading" role="status">Opening the shop...</p>}
       {screen === 'title' && <Title place={place} setPlace={visitPlace} go={setScreen} />}
+      {screen === 'numbers' && <Numbers close={home} />}
       {screen === 'phrases' && <Phrasebook start={place} close={home} />}
       {screen === 'credits' && <Credits close={home} />}
       {(screen === 'listen' || screen === 'reply') && <Play key={place + screen} place={place} mode={screen} setScene={setScene} home={home} switchTo={setScreen} />}
