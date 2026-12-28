@@ -1,0 +1,35 @@
+# Machikado: everyday Japanese
+
+A first-person pixel game for learning the Japanese a visitor needs. No reading required: you listen, then choose.
+
+Places so far:
+
+- **Konbini**: buy lunch at a convenience store register.
+- **Izakaya**: get a seat, order food and drinks, ask for the bill.
+- **Ramen shop**: use the ticket machine, say how you like your noodles, order extra.
+
+Ways to play:
+
+- **Listen**: hear the staff, pick what it means.
+- **Reply**: hear the staff, pick what to say so the visit matches your note. In the izakaya and ramen shop you also start some conversations yourself.
+
+Missed lines come back at the end of the visit and more often on later visits. Progress is kept in the browser.
+
+## Run it
+
+```bash
+pnpm install
+pnpm dev
+```
+
+`pnpm test` checks the game logic and audio files. `pnpm build` writes a static site to `dist/`.
+
+## Change or add lines
+
+All dialogue is in `src/game/lines.ts`; the order of each visit is in `src/game/konbini.ts`, `izakaya.ts` and `ramen.ts`, and the rooms are in `src/scene/`. To regenerate voices, run a [VOICEVOX engine](https://github.com/VOICEVOX/voicevox_engine) on port 50021, then `node scripts/make-audio.mjs`, which makes any missing files. Add line ids to redo those lines, or `--all`. The script fails if the engine's reading differs from the `kana` in `lines.ts`. Regenerate any line whose `jp` changes.
+
+## Credits
+
+- Voices: VOICEVOX:九州そら / VOICEVOX:玄野武宏 / VOICEVOX:青山龍星 / VOICEVOX:春日部つむぎ / VOICEVOX:麒ヶ島宗麟 / VOICEVOX:冥鳴ひまり / VOICEVOX:四国めたん
+- Models: Mini Shop and Food Kit by [Kenney](https://kenney.nl) (CC0); [Konbini and Restaurant Items](https://vintage-japes.itch.io/konbini-and-restaurant-items) by Vintage Japes, textures edited to remove real brands
+- Font: [DotGothic16](https://github.com/fontworks-fonts/DotGothic16), SIL Open Font License 1.1
