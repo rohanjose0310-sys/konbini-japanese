@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AMBIENT, REPLIES, VOICES } from '../game/lines.ts'
-import { IZAKAYA_MENU, SUSHI_MENU, type Dish } from '../game/menu.ts'
+import { IZAKAYA_MENU, KONBINI_MENU, RAMEN_MENU, STORE_MENU, SUSHI_MENU, type Dish } from '../game/menu.ts'
 import { MEET_REPLIES } from '../game/people.ts'
 import { loadProgress, MAX_LEVEL } from '../game/progress.ts'
 import { capital } from '../game/reading.ts'
@@ -10,7 +10,7 @@ import { SCENARIOS } from '../game/visit.ts'
 import { Speaker } from './Counter.tsx'
 
 const PLACES = Object.values(SCENARIOS)
-const MENUS: Partial<Record<ScenarioId, Dish[]>> = { izakaya: IZAKAYA_MENU, sushi: SUSHI_MENU }
+const MENUS: Partial<Record<ScenarioId, Dish[]>> = { izakaya: IZAKAYA_MENU, sushi: SUSHI_MENU, ramen: RAMEN_MENU, konbini: KONBINI_MENU, store: STORE_MENU }
 /** Where each reply is used. Anything missing from here is useful everywhere. */
 const USED_IN: Record<string, ScenarioId[]> = {}
 const useIn = (places: ScenarioId[], ids: string) => ids.split(' ').forEach((id) => { USED_IN[id] = places })
@@ -18,10 +18,13 @@ useIn(['konbini', 'store'], 'none')
 useIn(['konbini', 'izakaya', 'store', 'sushi'], 'card cash suica')
 useIn(['meet'], MEET_REPLIES.map((r) => r.id).join(' '))
 useIn(['store'], 'look howmuch trythis justright bigger smaller kudasai forme forgift red blue here ikkatsu nikai')
-useIn(['izakaya', 'ramen', 'sushi'], 'recommend gochisou itadaki')
-useIn(['izakaya', 'sushi'], 'one two fine omakase thatsall bill together separate whatis cost takeit others notforme oishii')
+useIn(['izakaya', 'ramen', 'sushi'], 'gochisou itadaki')
+useIn(['izakaya', 'sushi'], 'one two fine omakase thatsall bill together separate oishii')
+useIn(['konbini', 'izakaya', 'sushi', 'ramen', 'store'], 'recommend whatis cost takeit others')
+useIn(['izakaya', 'sushi', 'ramen'], 'notforme')
+useIn(['sushi', 'ramen'], 'flavour')
 useIn(['izakaya'], 'notyet beer1 beer2 tea1 tea2 call this tare shio refill ippon nihon sanbon')
-useIn(['sushi'], 'flavour ikkan nikan nowasabi noallergy prawns')
+useIn(['sushi'], 'ikkan nikan nowasabi noallergy prawns')
 useIn(['ramen'], 'change howto firm soft regular strong light nogarlic kaedama')
 
 const PlacePicker = ({ place, setPlace, blurbs }: { place: ScenarioId; setPlace: (p: ScenarioId) => void; blurbs?: boolean }) => (

@@ -12,7 +12,7 @@ const portrait = () => innerWidth < innerHeight
 /** What each place looks like behind the title. */
 const idle = (place: ScenarioId): SceneState => ({
   place, staff: SCENARIOS[place].staff[0], mood: 'calm', talking: false, display: 'OPEN', lift: portrait() ? 0.17 : 0.02,
-  world: place === 'konbini' ? { onigiri: true, ramen: true } : place === 'izakaya' ? { beer: true, otoshi: true, 'dish-0-negima-3': true } : place === 'ramen' ? { shoyu: true, egg: true, water: true } : place === 'store' ? { gift: true, red: true } : place === 'meet' ? {} : { agari: true, 'dish-0-ootoro-2': true, 'dish-1-akami-2': true },
+  world: place === 'konbini' ? { onigiri: true, ramen: true } : place === 'izakaya' ? { beer: true, otoshi: true, 'dish-0-negima-3': true } : place === 'ramen' ? { shouyu: true, ajitama: true, water: true } : place === 'store' ? { gift: true, red: true } : place === 'meet' ? {} : { agari: true, 'dish-0-ootoro-2': true, 'dish-1-akami-2': true },
 })
 
 export function App() {

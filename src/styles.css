@@ -134,7 +134,7 @@ kbd { font: inherit; border: 1px solid #6d789c; padding: 0 5px; margin-left: 4px
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ticket { padding: 10px 22px; display: grid; gap: 2px; background: #ffe39a; mask: radial-gradient(circle at 0 50%, transparent 8px, #000 8.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 8px, #000 8.5px) right / 51% 100% no-repeat; }
 .ticket.t1 { background: #ffc9c2; } .ticket.t2 { background: #c5e2f3; }
-.ticket .dish { font-size: 32px; line-height: 1.25; text-align: center; } .ticket b { font-weight: 400; font-size: 20px; }
+.ticket .dish { font-size: 32px; line-height: 1.25; text-align: center; } .ticket .long { font-size: 24px; line-height: 1.6; } .ticket b { font-weight: 400; font-size: 20px; }
 .ticket .stub { border-top: 2px dashed currentColor; margin-top: 4px; padding-top: 4px; font-size: 14px; }
 .stubs { background: #fdfaf2; padding: 18px 18px 24px; display: grid; gap: 10px; } .stubs h2 small { display: block; }
 

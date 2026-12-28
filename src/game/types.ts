@@ -43,13 +43,15 @@ export type Plan = {
   /** Store only: the tax comes back at the airport. */
   taxFree?: boolean
   steps: StepSpec[]
-  /** Izakaya and sushi: what has been talked about and ordered so far. */
+  /** Places with a menu to talk about: what has been talked about and ordered so far. */
   tab?: Tab
   /** Meeting people only: who it is, what you have asked, and what they still want to ask. */
   chat?: Chat
+  /** Ramen only: which broth is on which big button. */
+  corners?: Record<string, string>
 }
 export type Chat = { who: StaffId; asked: string[]; toAsk: string[] }
-export type Tab = { heardOf: string[]; asked: string[]; dishes: { id: string; qty: number }[]; soldOut: boolean; settled: boolean; compared?: boolean }
+export type Tab = { heardOf: string[]; asked: string[]; dishes: { id: string; qty: number }[]; soldOut: boolean; settled: boolean; compared?: boolean; pool?: string[] }
 export type Visit = { scenario: ScenarioId; mode: Mode; staff: StaffId; plan: Plan; steps: Step[] }
 
 /** Things on the counter that change as the visit goes on. */
@@ -59,8 +61,8 @@ export type Rng = () => number
 /** Picks one line for a topic, favouring the ones the player knows least. */
 export type PickLine = (topic: string, only?: (l: StaffLine) => boolean) => StaffLine
 
-/** `next` comes straight after this answer; `total` replaces the price question once the bill is known. */
-export type Follow = { plan: Plan; next: StepSpec[]; total?: StepSpec }
+/** `next` comes straight after this answer; `total` replaces the price question once the bill is known, and `swap` a later step on the same topic. */
+export type Follow = { plan: Plan; next: StepSpec[]; total?: StepSpec; swap?: StepSpec }
 
 export type Scenario = {
   id: ScenarioId; name: string; blurb: string

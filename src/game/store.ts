@@ -1,6 +1,8 @@
 import { PAY_MIX } from './konbini.ts'
 import { STORE_LINES } from './lines.ts'
 import { pick, shuffle, yen } from './random.ts'
+import { asBill, STORE_MENU } from './menu.ts'
+import { addBought, emptyTab, sum, totalStep, upsell } from './talk.ts'
 import type { BillItem, Pay, Scenario, StepSpec } from './types.ts'
 
 const item = (jp: string, en: string, price: number, qty = 1): BillItem => ({ jp, en, qty, price })
@@ -14,6 +16,7 @@ const SHOPPING = [
 ]
 /** Shops only offer tax-free shopping from 5,000 yen before tax. */
 export const TAX_FREE_FROM = 5500
+const gifts = upsell(STORE_MENU, 'none')
 const PAY_LABEL: Record<Pay, string> = { card: 'card', cash: 'cash', suica: 'Suica' }
 
 export const store: Scenario = {
@@ -26,15 +29,16 @@ export const store: Scenario = {
     bring: "I'll bring you a different size.", gift: 'Is it for yourself, or a gift?', ribbon: 'Which colour ribbon would you like?', fragile: "It's fragile, so I'll wrap it up.",
     taxfree: 'Would you like to shop tax-free?', passport: 'Your passport, please.', refund: 'You get the tax back at the airport.',
     storebag: 'Bags cost extra. Would you like one?', pay: 'How would you like to pay?', times: 'How many payments?', pin: 'Please enter your PIN.',
-    returns: 'Bring the receipt for returns.', carry: "I'll carry it to the exit for you.",
+    returns: 'Bring the receipt for returns.', soldout: "Sorry, it's sold out today.", carry: "I'll carry it to the exit for you.",
   },
   confused: {
     look: ['size', 'gift'], tryok: ['room', 'colour'], colour: ['lastone', 'bring'], lastone: ['colour', 'price'],
     room: ['shoes', 'carry'], shoes: ['room', 'size'], size: ['bring', 'colour'], bring: ['size', 'carry'],
     gift: ['ribbon', 'storebag'], ribbon: ['colour', 'gift'], fragile: ['ribbon', 'carry'], taxfree: ['refund', 'storebag'],
     passport: ['pin', 'taxfree'], refund: ['taxfree', 'returns'], storebag: ['fragile', 'gift'], pay: ['times', 'pin'],
-    times: ['pay', 'pin'], pin: ['passport', 'times'], returns: ['refund', 'carry'], carry: ['bring', 'returns'],
+    times: ['pay', 'pin'], pin: ['passport', 'times'], returns: ['refund', 'carry'], carry: ['bring', 'returns'], soldout: ['lastone', 'bring'],
   },
+  follow: gifts.follow,
   plan(mode, line, rng, last) {
     const o = pick(SHOPPING.filter((x) => x.id !== last?.id), rng), main = o.items[0], speakFirst = mode === 'reply'
     const taxed = o.total >= TAX_FREE_FROM
@@ -47,7 +51,7 @@ export const store: Scenario = {
     const add = (chapter: string, s: Omit<StepSpec, 'chapter'>) => steps.push({ chapter, ...s })
 
     // On the shop floor
-    if (rng() < (o.wear && speakFirst ? 0.5 : 0.8)) add('Browsing', { heard: line('look'), say: { right: 'look', wrong: [
+    if (rng() < (speakFirst ? 0.4 : 0.7)) add('Browsing', { heard: line('look'), say: { right: 'look', wrong: [
       ['bill', 'They look for something to ring up. You have not picked anything yet.'], ['thatsall', 'They wonder what "all" is. Your hands are empty.'], ['cash', 'They asked what you are after, not how you will pay.']] } })
     if (speakFirst && rng() < 0.6) add('Browsing', { cue: { id: 'say-howmuch', text: `You found a ${o.name} you like, but there's no price tag. Ask how much it is.`, then: 'wait' },
       say: { right: 'howmuch', wrong: [['kudasai', 'They take it to the register before you know the price.'], ['trythis', 'They point you to the fitting room.'], ['change', 'They think you need smaller notes.']] } })
@@ -67,6 +71,24 @@ export const store: Scenario = {
       if (fit !== 'justright') add('Trying it on', { heard: line('bring', (l) => l.id === (fit === 'bigger' ? 'bring-l' : 'bring-s')) })
     } else if (speakFirst) add('Browsing', { cue: { id: 'say-buy', text: "You've decided. Tell them you'll take these.", then: 'ack' },
       say: { right: 'kudasai', wrong: [['look', 'They leave you to browse.'], ['howmuch', 'They tell you the price again.'], ['notyet', 'They wait for you to make up your mind.']] } })
+
+    // A small present. Nothing already in the basket, and nothing that would tip a small shop into tax-free
+    const pool = STORE_MENU.filter((d) => !o.items.some((i) => i.jp === d.jp) && (taxed || o.total + d.price < TAX_FREE_FROM)).map((d) => d.id), items = [...o.items]
+    let tab = { ...emptyTab(), pool }
+    if (speakFirst) {
+      const first = gifts.recommend(tab, line)
+      tab = { ...tab, ...first.tab }
+      add('Browsing', { cue: { id: 'say-present', text: 'You want a small present for someone at home. Ask what they recommend.', then: 'ack' },
+        say: { right: 'recommend', wrong: [['trythis', 'They point you to the fitting room.'], ['thatsall', 'They take everything to the register.'], ['look', 'They leave you to browse.']] } })
+      steps.push(first.step)
+    } else if (rng() < 0.6) {
+      const c = gifts.choose(tab, line)
+      tab = { ...tab, ...c.tab }
+      steps.push(gifts.named(c.dish, line, rng), gifts.explain(c.dish, line, rng))
+      if (rng() < 0.2) add('Browsing', { heard: line('soldout') })
+      else if (rng() < 0.6) { tab = { ...tab, dishes: [{ id: c.dish.id, qty: 1 }] }; items.push(asBill(c.dish, 1)) }
+    }
+    const total = sum(items)
 
     // At the register
     if (!taxed) {
@@ -89,8 +111,8 @@ export const store: Scenario = {
     add('At the register', { heard: line('storebag'), say: bag
       ? { right: 'yes', wrong: [['no', 'You carry everything out in your arms.'], ['none', 'They wonder what you do not have.']] }
       : { right: 'no', wrong: [['yes', 'You pay for a bag you did not want.'], ['one', 'They already know how many you are.']] } })
-    add('Paying', { heard: line('total', (l) => l.id.startsWith(`total-${o.total}-`)),
-      catch: { prompt: 'How much is it?', right: yen(o.total), wrong: o.near.map(yen), big: true } })
+    if (total !== o.total) steps.push(totalStep(total, line, rng))
+    else add('Paying', { heard: line('total', (l) => l.id.startsWith(`total-${total}-`)), catch: { prompt: 'How much is it?', right: yen(total), wrong: o.near.map(yen), big: true } })
     const payResult = { card: 'They turn the card reader towards you.', cash: 'They slide over the tray for your cash.', suica: 'They set the reader to train cards.' }
     add('Paying', { heard: line('pay'), say: { right: pay, wrong: [
       ...(['card', 'cash', 'suica'] as const).filter((p) => p !== pay).map((p): [string, string] => [p, payResult[p]]), ['none', 'They look worried. No money?']] } })
@@ -105,7 +127,7 @@ export const store: Scenario = {
       say: { right: 'thanks', wrong: [['gochisou', 'That is for after a meal. They try not to laugh.'], ['itadaki', 'That is what you say before eating.'], ['look', 'They wonder if you want to keep shopping.']] } })
 
     return {
-      id: o.id, pay, people: 1, total: o.total, bill: o.items, steps, taxFree,
+      id: o.id, pay, people: 1, total, bill: items, steps, taxFree, tab,
       intro: `Wooden shelves, folded shirts, rows of teacups. You're after a ${o.name}.`,
       note: [
         ...(o.wear ? [{ label: 'Fit', value: { justright: 'just right', bigger: 'too small', smaller: 'too big' }[fit] }] : []),
@@ -117,8 +139,9 @@ export const store: Scenario = {
     }
   },
   world: (plan) => ({ [plan.id]: true }),
-  react(world, step, picked, plan) {
-    if (step.retry) return world // you have left the shop by then
+  react(before, step, picked, plan) {
+    if (step.retry) return before // you have left the shop by then
+    const world = { ...before, ...addBought(step, plan) }
     const wants = (label: string) => plan.note.find((n) => n.label === label)?.value
     const said = step.kind === 'reply' ? picked.id : undefined
     switch (step.spec.heard?.topic) {

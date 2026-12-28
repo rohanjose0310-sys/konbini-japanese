@@ -1,5 +1,7 @@
 import { KONBINI_LINES } from './lines.ts'
 import { pick, shuffle, yen } from './random.ts'
+import { asBill, KONBINI_MENU } from './menu.ts'
+import { addBought, emptyTab, sum, totalStep, upsell } from './talk.ts'
 import type { BillItem, Pay, Scenario, StepSpec } from './types.ts'
 
 const GOODS = {
@@ -32,6 +34,8 @@ export function payStep(pay: Pay, heard: StepSpec['heard'], chapter: string): St
 }
 const list = (names: string[]) => (names.length > 2 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names.join(' and '))
 
+const snacks = upsell(KONBINI_MENU, 'extra', { reducedTax: true })
+
 export const konbini: Scenario = {
   id: 'konbini', name: 'Konbini', blurb: 'Buy lunch at a convenience store',
   staff: ['sora', 'takehiro'],
@@ -39,13 +43,15 @@ export const konbini: Scenario = {
   meanings: {
     points: 'Do you have a point card?', heat: 'Would you like it heated up?', bag: 'Do you need a bag?',
     chopsticks: 'Do you need chopsticks?', pay: 'How would you like to pay?', receipt: 'Do you need the receipt?',
+    extra: 'Would you like a rice ball or a hot snack with that?', soldout: "Sorry, it's sold out today.",
     age: 'Please touch the screen.', tap: 'Please tap your card here.',
   },
   confused: {
     points: ['pay', 'receipt'], heat: ['chopsticks', 'bag'], bag: ['chopsticks', 'receipt'], chopsticks: ['bag', 'heat'],
-    pay: ['points', 'receipt'], receipt: ['bag', 'points'], age: ['tap', 'pay'], tap: ['age', 'pay'],
+    pay: ['points', 'receipt'], receipt: ['bag', 'points'], age: ['tap', 'pay'], tap: ['age', 'pay'], extra: ['heat', 'chopsticks'], soldout: ['age', 'receipt'],
   },
-  plan(_mode, line, rng, last) {
+  follow: snacks.follow,
+  plan(mode, line, rng, last) {
     const basket = pick(BASKETS.filter((b) => b.id !== last?.id), rng)
     const pay = pick(PAY_MIX, rng)
     const want = { bag: rng() < 0.4, heat: rng() < 0.6, chopsticks: rng() < 0.6, receipt: rng() < 0.4 }
@@ -61,18 +67,31 @@ export const konbini: Scenario = {
       age: () => ({ chapter: 'At the register', heard: line('age') }),
     }
     // Shops ask these in any order, so the player cannot learn the sequence instead of the words.
-    const steps: StepSpec[] = shuffle(['points', 'bag', ...basket.asks], rng).map((t) => specs[t]())
+    const asked: StepSpec[] = shuffle(['points', 'bag', ...basket.asks], rng).map((t) => specs[t]())
+    const steps: StepSpec[] = [], bill: BillItem[] = basket.items.map((i) => ({ qty: 1, ...GOODS[i] }))
+    let tab = emptyTab()
+    // Replying branches from this offer; listening hears about one thing, and sometimes buys it
+    if (mode === 'reply') steps.push({ chapter: 'At the register', heard: line('extra'), choose: { ways: ['recommend', 'no'], wrong: [['none', 'They wonder what you do not have.'], ['cash', 'They reach for the till. They were offering you a snack.']] } })
+    else if (rng() < 0.7) {
+      const c = snacks.choose(tab, line)
+      steps.push({ chapter: 'At the register', heard: line('extra') }, snacks.named(c.dish, line, rng), snacks.explain(c.dish, line, rng))
+      tab = c.tab
+      if (rng() < 0.2) steps.push({ chapter: 'At the register', heard: line('soldout') })
+      else if (rng() < 0.6) { tab = { ...tab, dishes: [{ id: c.dish.id, qty: 1 }] }; bill.push({ ...asBill(c.dish, 1), reducedTax: true }) }
+    }
+    steps.push(...asked)
+    const total = sum(bill)
     steps.push(
-      { chapter: 'Paying', heard: line('total', (l) => l.id.startsWith(`total-${basket.total}-`)),
-        catch: { prompt: 'How much is it?', right: yen(basket.total), wrong: basket.near.map(yen), big: true } },
+      total === basket.total ? { chapter: 'Paying', heard: line('total', (l) => l.id.startsWith(`total-${total}-`)),
+        catch: { prompt: 'How much is it?', right: yen(total), wrong: basket.near.map(yen), big: true } } : totalStep(total, line, rng),
       payStep(pay, line('pay'), 'Paying'),
       ...(pay === 'cash' ? [] : [{ chapter: 'Paying', heard: line('tap') }]),
       { chapter: 'Paying', heard: line('receipt'), say: yesNo(want.receipt, 'You get a receipt you did not want.', 'The receipt goes in the bin.') })
     const answer = (b: boolean) => (b ? 'yes' : 'no')
     return {
-      id: basket.id, pay, people: 1, total: basket.total, steps,
+      id: basket.id, pay, people: 1, total, steps, tab,
       intro: `You put down: ${list(basket.items.map((i) => GOODS[i].en.toLowerCase()))}.`,
-      bill: basket.items.map((i) => ({ qty: 1, ...GOODS[i] })),
+      bill,
       note: [
         { label: 'Point card', value: 'no' }, { label: 'Bag', value: answer(want.bag) },
         ...(basket.asks.includes('heat') ? [{ label: 'Heat it up', value: answer(want.heat) }] : []),
@@ -82,7 +101,8 @@ export const konbini: Scenario = {
     }
   },
   world: (plan) => Object.fromEntries(BASKETS.find((b) => b.id === plan.id)!.items.map((i) => [i, true])),
-  react(world, step, picked, plan) {
+  react(before, step, picked, plan) {
+    const world = { ...before, ...addBought(step, plan) }
     const topic = step.spec.heard?.topic
     const thing = { bag: 'bag', heat: 'heating', chopsticks: 'chopsticks' }[topic ?? '']
     if (thing) {

@@ -131,7 +131,7 @@ function MealTickets({ game, title }: { game: Game; title: TitleRef }) {
       {plan.bill.map((i, n) => (
         <article key={i.jp} className={`ticket t${n}`}>
           <p className="ends"><span><J jp="お食事券" en="Meal ticket" /></span><span>No.{two(first + n)}</span></p>
-          <p className="dish" lang="ja">{i.jp}</p>
+          <p className={i.jp.length > 8 ? 'dish long' : 'dish'} lang="ja">{i.jp}</p>
           <p className="ends"><span>{i.en}</span><b>{yen(i.price)}</b></p>
           <p className="ends stub"><span lang="ja">まちかど軒</span><span>{date}</span></p>
         </article>

@@ -76,7 +76,7 @@ export function useVisit(place: ScenarioId, mode: Mode) {
       ...p, phase: 'answered', picked: o, visit: went.visit,
       queue: o.correct ? went.queue : [...went.queue, retryStep(p.visit, step)],
       results: step.retry || free ? p.results : [...p.results, row],
-      world: SCENARIOS[p.visit.scenario].react(p.world, step, o, p.visit.plan),
+      world: SCENARIOS[p.visit.scenario].react(p.world, step, o, went.visit.plan),
     }))
     turn.current++; setTalking(false); stopVoice()
     const mine = turn.current

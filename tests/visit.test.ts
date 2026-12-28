@@ -3,11 +3,10 @@ import { existsSync } from 'node:fs'
 import { test } from 'node:test'
 import { CAST, REPLIES, lineById, replyById } from '../src/game/lines.ts'
 import { record, weight } from '../src/game/progress.ts'
-import { SOUP_AT } from '../src/game/ramen.ts'
 import { loadCard } from '../src/game/people.ts'
 import { TAX_FREE_FROM } from '../src/game/store.ts'
 import type { ScenarioId, Visit } from '../src/game/types.ts'
-import { IZAKAYA_MENU, SUSHI_MENU } from '../src/game/menu.ts'
+import { IZAKAYA_MENU, KONBINI_MENU, RAMEN_MENU, STORE_MENU, SUSHI_MENU } from '../src/game/menu.ts'
 import { branch, makeVisit, retryStep, SCENARIOS } from '../src/game/visit.ts'
 
 const rngFrom = (seed: number) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32 }
@@ -79,11 +78,29 @@ test('ramen: the right reply always matches the note', () => {
   }
 })
 
-test('ramen: you are served the soup on the popular button', () => {
+test('ramen: the button, the ticket and the bowl all match what you chose', () => {
   for (const v of visits.filter((x) => x.scenario === 'ramen')) {
-    const corner = v.steps.find((s) => s.spec.heard?.topic === 'popular')!.id.split('-')[1] as keyof typeof SOUP_AT
-    assert.ok(v.steps.some((s) => s.id === `serve-${SOUP_AT[corner]}`))
-    assert.equal(v.plan.id, SOUP_AT[corner])
+    const [broth, top, ...rest] = v.plan.tab!.dishes, heard = (topic: string) => v.steps.filter((s) => s.spec.heard?.topic === topic).map((s) => s.id.split('-')[1])
+    assert.equal(rest.length, 0)
+    assert.equal(RAMEN_MENU.find((d) => d.id === broth.id)!.group, 'broth')
+    if (top) assert.equal(RAMEN_MENU.find((d) => d.id === top.id)!.group, 'topping')
+    assert.deepEqual(heard('bring'), [broth.id])
+    assert.deepEqual(heard('button').map((c) => v.plan.corners![c]), [broth.id])
+    assert.equal(new Set(Object.values(v.plan.corners!)).size, 4)
+    for (const d of v.plan.tab!.dishes) assert.ok(v.plan.bill.some((b) => b.jp === RAMEN_MENU.find((x) => x.id === d.id)!.jp))
+    assert.equal(v.plan.bill.some((b) => b.en === 'Extra noodles'), note(v, 'Extra noodles') === 'yes')
+  }
+})
+
+test('ramen: turning everything down still gets you a bowl', () => {
+  for (let i = 0; i < 200; i++) {
+    const rng = rngFrom(i * 977)
+    let visit = makeVisit('ramen', 'reply', {}, rng), queue = visit.steps
+    for (let at = 0; at < queue.length; at++) {
+      const s = queue[at], p = ['others', 'notforme', 'recommend'].map((id) => s.kind === 'choose' && s.options.find((o) => o.id === id)).find(Boolean) || s.options.find((o) => o.correct)!
+      ;({ visit, queue } = branch(visit, queue, at, p, {}, rng))
+    }
+    assert.ok(visit.plan.tab!.dishes.length >= 1)
   }
 })
 
@@ -105,6 +122,33 @@ test('store: the right reply always matches the note', () => {
 test('store: the price asked about is the price of the item', () => {
   for (const v of visits.filter((x) => x.scenario === 'store')) assert.ok(v.steps.some((s) => s.id === `price-${v.plan.bill[0].price}`))
 })
+
+for (const [id, menu, offer] of [['konbini', KONBINI_MENU, 'extra'], ['store', STORE_MENU, '']] as const) {
+  test(`${id}: something extra goes on the bill only if you take it`, () => {
+    let took = 0
+    for (const v of visits.filter((x) => x.scenario === id)) {
+      const extra = v.plan.tab!.dishes, onBill = v.plan.bill.filter((b) => menu.some((d) => d.jp === b.jp && b.en.includes(', ')))
+      assert.ok(extra.length <= 1); took += extra.length
+      assert.deepEqual(onBill.map((b) => b.jp), extra.map((e) => menu.find((d) => d.id === e.id)!.jp))
+      assert.equal(new Set(v.plan.bill.map((b) => b.jp)).size, v.plan.bill.length, 'nothing is on the bill twice')
+      if (id === 'store' && !v.plan.note.some((n) => n.label === 'Tax-free')) assert.ok(v.plan.total < TAX_FREE_FROM)
+    }
+    assert.ok(took > 200)
+  })
+
+  test(`${id}: refusing everything is fine`, () => {
+    for (let i = 0; i < 200; i++) {
+      const rng = rngFrom(i * 613)
+      let visit = makeVisit(id, 'reply', {}, rng), queue = visit.steps
+      const before = visit.plan.total
+      for (let at = 0; at < queue.length; at++) {
+        const s = queue[at], p = s.spec.heard?.topic === offer && s.options.find((o) => o.id === 'recommend') || s.kind === 'choose' && (s.options.find((o) => o.id === 'others') ?? s.options.find((o) => o.id === 'no')) || s.options.find((o) => o.correct)!
+        ;({ visit, queue } = branch(visit, queue, at, p, {}, rng))
+      }
+      assert.equal(visit.plan.total, before)
+    }
+  })
+}
 
 test('listening visits never ask the player to speak first', () => {
   for (const v of visits.filter((x) => x.mode === 'listen')) assert.ok(v.steps.every((s) => s.spec.heard && s.kind !== 'start' && s.kind !== 'choose'))

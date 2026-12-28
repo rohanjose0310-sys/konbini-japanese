@@ -1,5 +1,5 @@
 // The branching conversation about a menu, shared by every place where you can ask what is good.
-import { dishById, dishOf, type Dish, type Flavour, type Unit } from './menu.ts'
+import { asBill, dishById, dishOf, type Dish, type Flavour, type Unit } from './menu.ts'
 import { shuffle, yen } from './random.ts'
 import { capital } from './reading.ts'
 import type { BillItem, Follow, Option, PickLine, Plan, Rng, Step, StepSpec, Tab } from './types.ts'
@@ -13,15 +13,16 @@ function near(n: number, rng: Rng) {
   const s = String(n), swapped = Number(s[1] + s[0] + s.slice(2))
   return shuffle([...new Set([swapped, n + 1000, n - 1000, n + 200, n - 100, n + 50])].filter((x) => x !== n && x >= 200), rng).slice(0, 3)
 }
-export const totalStep = (total: number, line: PickLine, rng: Rng): StepSpec => ({ chapter: 'Paying', heard: line('total', byId(`total-${total}`)),
+export const totalStep = (total: number, line: PickLine, rng: Rng): StepSpec => ({ chapter: 'Paying', heard: line('total', (l) => l.id.split('-')[1] === String(total)),
   catch: { prompt: 'How much is it?', right: yen(total), wrong: near(total, rng).map(yen), big: true } })
 
-const FLAVOURS: Record<Flavour, string> = { fatty: 'Fatty, it melts', light: 'Light and clean', sweet: 'Sweet and soft', crunchy: 'Crunchy', sour: 'A little sour' }
-const COUNT: Record<Unit, { one: string; ways: string[]; wrong: [string, string][] } | null> = {
-  stick: { one: 'one stick', ways: ['ippon', 'nihon', 'sanbon'], wrong: [['two', "That's how you count people, not sticks. You get one."]] },
-  piece: { one: 'one piece', ways: ['ikkan', 'nikan'], wrong: [['nihon', "That's how you count sticks, not sushi. You get one."], ['two', "That's how you count people, not sushi. You get one."]] },
-  plate: null,
+const FLAVOURS: Record<Flavour, string> = { fatty: 'Fatty, it melts', light: 'Light and clean', sweet: 'Sweet and soft', crunchy: 'Crunchy', sour: 'A little sour', assari: 'Light and simple', kotteri: 'Rich and heavy', creamy: 'Creamy', fishy: 'Strong fish taste' }
+const COUNT: Record<Unit, { ways: string[]; wrong: [string, string][] } | null> = {
+  stick: { ways: ['ippon', 'nihon', 'sanbon'], wrong: [['two', "That's how you count people, not sticks. You get one."]] },
+  piece: { ways: ['ikkan', 'nikan'], wrong: [['nihon', "That's how you count sticks, not sushi. You get one."], ['two', "That's how you count people, not sushi. You get one."]] },
+  plate: null, bowl: null, slices: null, each: null,
 }
+const ONE: Record<Unit, string> = { stick: 'one stick', piece: 'one piece', plate: 'one plate', bowl: 'one bowl', slices: 'that topping', each: 'that topping' }
 const QTY: Record<string, number> = { ippon: 1, nihon: 2, sanbon: 3, ikkan: 1, nikan: 2 }
 
 type Place = {
@@ -42,31 +43,40 @@ type Place = {
   after?(d: Dish, tab: Tab, line: PickLine, rng: Rng): { tab: Tab; steps: StepSpec[] }
   closing(line: PickLine, rng: Rng): StepSpec[]
   bill(plan: Plan, dishes: Tab['dishes']): BillItem[]
+  /** Takes over what happens once you have chosen something, for places that don't work like a bar. */
+  chosen?(d: Dish, plan: Plan, tab: Tab, line: PickLine, rng: Rng): Follow
+  /** Wrong answers only come from the same kind of thing. */
+  tight?: boolean
+  /** Any choices of its own, checked before the shared ones. */
+  first?(plan: Plan, step: Step, picked: Option, line: PickLine, rng: Rng): Follow | undefined
+  /** What you can say about a dish, if it differs from the usual four. */
+  ways?(tab: Tab, more: boolean): string[] | undefined
 }
 
 export function talk(p: Place) {
   const others = (d: Dish, rng: Rng, label: (x: Dish) => string) => {
-    const rest = shuffle(p.menu.filter((x) => x !== d), rng), same = rest.filter((x) => x.group === d.group), away = rest.filter((x) => x.group !== d.group)
+    const rest = shuffle(p.menu.filter((x) => x !== d && (!p.tight || x.group === d.group)), rng), same = rest.filter((x) => x.group === d.group), away = rest.filter((x) => x.group !== d.group)
     return [...same.slice(0, 2), ...away.slice(0, 1), ...same.slice(2), ...away.slice(1)].slice(0, 3).map(label)
   }
   const explain = (d: Dish, line: PickLine, rng: Rng): StepSpec => ({ chapter: 'Ordering', heard: line('explain', byId(`explain-${d.id}`)),
     catch: { prompt: `${capital(d.romaji)}: what is it?`, right: d.is, wrong: others(d, rng, (x) => x.is) } })
   const flavour = (d: Dish, line: PickLine, rng: Rng): StepSpec => ({ chapter: 'Ordering', heard: line('flavour', byId(`flavour-${d.flavour}`)),
-    catch: { prompt: `${capital(d.romaji)}: what does it taste like?`, right: FLAVOURS[d.flavour!], wrong: shuffle(Object.values(FLAVOURS).filter((f) => f !== FLAVOURS[d.flavour!]), rng).slice(0, 3) } })
+    catch: { prompt: `${capital(d.romaji)}: what does it taste like?`, right: FLAVOURS[d.flavour!], wrong: shuffle([...new Set(p.menu.flatMap((x) => x.flavour ?? []))].filter((f) => f !== d.flavour).map((f) => FLAVOURS[f]), rng).slice(0, 3) } })
   const prices = [...new Set([100, 200, 1000, ...p.menu.map((d) => d.price)])]
   const cost = (d: Dish, line: PickLine): StepSpec => ({ chapter: 'Ordering', heard: line('cost', byId(`cost-${d.id}`)),
-    catch: { prompt: `How much is ${COUNT[d.unit]?.one ?? 'one plate'}?`, right: yen(d.price), wrong: prices.filter((x) => x !== d.price).sort((a, b) => Math.abs(a - d.price) - Math.abs(b - d.price)).slice(0, 3).map(yen), big: true } })
+    catch: { prompt: `How much is ${ONE[d.unit]}?`, right: yen(d.price), wrong: prices.filter((x) => x !== d.price).sort((a, b) => Math.abs(a - d.price) - Math.abs(b - d.price)).slice(0, 3).map(yen), big: true } })
   const bring = (d: Dish, line: PickLine, rng: Rng): StepSpec => ({ chapter: 'Eating', heard: line('bring', byId(`bring-${d.id}`)),
     catch: { prompt: 'Your food is here. What is it?', right: d.is, wrong: others(d, rng, (x) => x.is) } })
   const named = (d: Dish, line: PickLine, rng: Rng): StepSpec => ({ chapter: 'Ordering', heard: line('open', byId(`open-${d.id}`)),
     catch: { prompt: 'What do they recommend?', right: capital(d.romaji), wrong: others(d, rng, (x) => capital(x.romaji)) } })
 
-  const more = (tab: Tab) => tab.heardOf.length < p.menu.length
+  const open = (tab: Tab) => p.menu.filter((d) => !tab.heardOf.includes(d.id) && (tab.pool?.includes(d.id) ?? true))
+  const more = (tab: Tab) => open(tab).length > 0
   /** Up to four things to say: two questions, then ordering it or moving on. */
-  const ways = (tab: Tab) => [...p.questions.filter((q) => !tab.asked.includes(q)).slice(0, 2), 'takeit', ...(more(tab) ? ['others', 'notforme'] : [])].slice(0, 4)
+  const ways = (tab: Tab) => p.ways?.(tab, more(tab)) ?? [...p.questions.filter((q) => !tab.asked.includes(q)).slice(0, 2), 'takeit', ...(more(tab) ? ['others', 'notforme'] : [])].slice(0, 4)
   /** The staff pick something you have not talked about yet, favouring what you know least. */
   function choose(tab: Tab, line: PickLine): { tab: Tab; dish: Dish } {
-    const dish = dishOf(line('explain', (l) => !tab.heardOf.includes(dishOf(l).id)))
+    const dish = dishOf(line('explain', (l) => open(tab).includes(dishOf(l))))
     return { dish, tab: { ...tab, heardOf: [...tab.heardOf, dish.id], asked: [] } }
   }
   function recommend(tab: Tab, line: PickLine): { tab: Tab; step: StepSpec } {
@@ -86,6 +96,8 @@ export function talk(p: Place) {
   /** Every answer about the menu opens the next part of the conversation. */
   function follow(plan: Plan, step: Step, picked: Option, line: PickLine, rng: Rng): Follow | undefined {
     const topic = step.spec.heard?.topic, tab = plan.tab!
+    const own = step.retry ? undefined : p.first?.(plan, step, picked, line, rng)
+    if (own) return own
     if (step.retry || !(step.kind === 'choose' || (step.kind === 'reply' && topic === p.elseTopic))) return
     const go = (t: Tab, ...next: StepSpec[]): Follow => ({ plan: { ...plan, tab: t }, next })
     const another = (t: Tab, ...before: StepSpec[]) => { const r = recommend(t, line); return go(r.tab, ...before, r.step) }
@@ -116,6 +128,7 @@ export function talk(p: Place) {
       case 'cost': return ask('cost', cost(d, line))
       case 'takeit': {
         if (!tab.soldOut && more(tab) && rng() < 0.15) return another({ ...tab, soldOut: true }, { chapter: 'Ordering', heard: line('soldout') })
+        if (p.chosen) return p.chosen(d, plan, tab, line, rng)
         const c = COUNT[d.unit]
         return c ? go(tab, { chapter: 'Ordering', heard: line('howmany'), choose: { ways: c.ways, wrong: c.wrong } }) : order(tab, d, 1)
       }
@@ -123,6 +136,30 @@ export function talk(p: Place) {
     }
   }
   return { choose, recommend, follow, explain, flavour, bring, named }
+}
+
+/** For things you can turn down: one question at a time, and always a polite way out. */
+export const optionalWays = (tab: Tab, more: boolean) => [...['whatis', 'cost'].filter((q) => !tab.asked.includes(q)).slice(0, more ? 1 : 2), 'takeit', ...(more ? ['others'] : []), 'no']
+/** One recommended extra on top of what you came in for. */
+export function upsell(menu: Dish[], offer: string, extraBill: Partial<BillItem> = {}) {
+  const t = talk({
+    menu, questions: ['whatis', 'cost'], most: 1, elseTopic: offer, elseWrong: [], straightAway: false, tight: true, settle: () => [], closing: () => [], bill: (plan) => plan.bill, ways: optionalWays,
+    first(plan, step, picked, line) {
+      const topic = step.spec.heard?.topic
+      if (topic === offer && picked.id === 'recommend') { const r = t.recommend(plan.tab!, line); return { plan: { ...plan, tab: r.tab }, next: [r.step] } }
+      if (topic === offer || (step.kind === 'choose' && picked.id === 'no')) return { plan, next: [] }
+    },
+    chosen(d, plan, tab, line, rng) {
+      const bill = [...plan.bill, { ...asBill(d, 1), ...extraBill }], total = sum(bill)
+      return { plan: { ...plan, bill, total, tab: { ...tab, dishes: [{ id: d.id, qty: 1 }] } }, next: [], total: totalStep(total, line, rng) }
+    },
+  })
+  return t
+}
+/** Shows what you added, once it has been chosen. */
+export const addBought = (step: Step, plan: Plan): Record<string, boolean> => {
+  const got = plan.tab?.dishes[0]
+  return got && (step.kind === 'choose' || step.spec.heard?.topic === 'explain') ? { [`buy-${got.id}`]: true } : {}
 }
 
 export const tasteStep = (line: PickLine): StepSpec => ({ chapter: 'Eating', heard: line('taste'), say: { right: 'oishii', wrong: [

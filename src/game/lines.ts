@@ -1,5 +1,5 @@
 // Every spoken line in the game. Voices are generated from this file by scripts/make-audio.mjs.
-import { IZAKAYA_MENU, menuLines, SUSHI_MENU, totalLines } from './menu.ts'
+import { IZAKAYA_MENU, KONBINI_MENU, menuLines, RAMEN_MENU, STORE_MENU, SUSHI_MENU, totalLines, totalsFor, type Dish } from './menu.ts'
 import { MEET_AMBIENT, MEET_LINES, MEET_REPLIES, MY_NAME } from './people.ts'
 import type { ReplyLine, StaffId, StaffLine } from './types.ts'
 
@@ -45,6 +45,13 @@ export const KONBINI_LINES: StaffLine[] = [
   s('total-1130-b', 'total', 'お会計、千百三十円になります。', 'オカイケエセンヒャクサンジュウエンニナリマス', 'Okaikei, sen hyaku sanjuu en ni narimasu.', '¥1,130', ['sen hyaku sanjuu', '1,130']),
   ...PAY,
 ]
+const SOLD_OUT = s('soldout-a', 'soldout', 'すみません、今日は売り切れです。', 'スミマセンキョオワウリキレデス', 'Sumimasen, kyou wa urikire desu.', "Sorry, it's sold out today.", ['urikire', 'sold out'])
+/** Every total you can reach by adding one recommended thing to what you came for. */
+const withExtras = (totals: number[], menu: Dish[]) => [...new Set(totals.flatMap((n) => menu.map((d) => n + d.price)))].sort((x, y) => x - y)
+KONBINI_LINES.push(
+  s('extra-a', 'extra', 'ご一緒に、おにぎりや、ホットスナックは、いかがですか？', 'ゴイッショニオニギリヤホットスナックワイカガデスカ', 'Goissho ni, onigiri ya, hotto sunakku wa, ikaga desu ka?', 'Would you like a rice ball or a hot snack with that?', ['goissho ni', 'together with that']),
+  SOLD_OUT, ...menuLines(KONBINI_MENU), ...totalsFor(withExtras([650, 420, 480, 1130], KONBINI_MENU)),
+)
 export const IZAKAYA_LINES: StaffLine[] = [
   s('party-a', 'party', '何名様ですか？', 'ナンメエサマデスカ', 'Nanmei-sama desu ka?', 'How many people?', ['nanmei', 'how many people']),
   s('party-b', 'party', '何名様でしょうか？', 'ナンメエサマデショオカ', 'Nanmei-sama deshou ka?', 'How many people?', ['nanmei', 'how many people']),
@@ -63,7 +70,7 @@ export const IZAKAYA_LINES: StaffLine[] = [
   s('split-a', 'split', 'お会計は、ご一緒ですか？別々ですか？', 'オカイケエワゴイッショデスカベツベツデスカ', 'Okaikei wa, goissho desu ka? Betsubetsu desu ka?', 'Paying together, or separately?', ['betsubetsu', 'separately']),
   s('cashonly-a', 'cashonly', 'お支払いは、現金のみですが、よろしいですか？', 'オシハライワゲンキンノミデスガヨロシイデスカ', 'Oshiharai wa, genkin nomi desu ga, yoroshii desu ka?', "It's cash only. Is that okay?", ['genkin nomi', 'cash only']),
   s('howmany-a', 'howmany', '何本になさいますか？', 'ナンボンニナサイマスカ', 'Nanbon ni nasaimasu ka?', 'How many sticks would you like?', ['nanbon', 'how many sticks']),
-  s('soldout-a', 'soldout', 'すみません、今日は売り切れです。', 'スミマセンキョオワウリキレデス', 'Sumimasen, kyou wa urikire desu.', "Sorry, it's sold out today.", ['urikire', 'sold out']),
+  SOLD_OUT,
   s('taste-a', 'taste', 'お味は、いかがですか？', 'オアジワイカガデスカ', 'Oaji wa, ikaga desu ka?', 'How does it taste?', ['oaji', 'taste']),
   ...menuLines(IZAKAYA_MENU),
   ...totalLines(750, 4750),
@@ -98,10 +105,6 @@ export const RAMEN_LINES: StaffLine[] = [
   s('notes-a', 'notes', 'こちらの券売機は、千円札しか使えません。', 'コチラノケンバイキワセンエンサツシカツカエマセン', 'Kochira no kenbaiki wa, sen-en satsu shika tsukaemasen.', 'This machine only takes 1,000 yen notes.', ['sen-en satsu', '1,000 yen note']),
   s('notes-b', 'notes', 'すみません、一万円札は使えません。', 'スミマセンイチマンエンサツワツカエマセン', 'Sumimasen, ichiman-en satsu wa tsukaemasen.', "Sorry, it doesn't take 10,000 yen notes.", ['tsukaemasen', "can't be used"]),
   s('how-a', 'how', 'お金を入れて、ボタンを押してください。', 'オカネオイレテボタンオオシテクダサイ', 'Okane o irete, botan o oshite kudasai.', 'Put your money in, then press a button.', ['botan', 'button']),
-  s('popular-tl', 'popular', '一番人気は、左上のボタンです。', 'イチバンニンキワヒダリウエノボタンデス', 'Ichiban ninki wa, hidari ue no botan desu.', 'The most popular one is the top left button.', ['hidari ue', 'top left']),
-  s('popular-tr', 'popular', '一番人気は、右うえのボタンです。', 'イチバンニンキワミギウエノボタンデス', 'Ichiban ninki wa, migi ue no botan desu.', 'The most popular one is the top right button.', ['migi ue', 'top right']),
-  s('popular-bl', 'popular', '一番人気は、左下のボタンです。', 'イチバンニンキワヒダリシタノボタンデス', 'Ichiban ninki wa, hidari shita no botan desu.', 'The most popular one is the bottom left button.', ['hidari shita', 'bottom left']),
-  s('popular-br', 'popular', '一番人気は、右下のボタンです。', 'イチバンニンキワミギシタノボタンデス', 'Ichiban ninki wa, migi shita no botan desu.', 'The most popular one is the bottom right button.', ['migi shita', 'bottom right']),
   s('sit-a', 'sit', 'お好きな席へどうぞ。', 'オスキナセキエドオゾ', 'Osuki na seki e douzo.', 'Sit anywhere you like.', ['osuki na', 'whichever you like']),
   s('sit-b', 'sit', '奥の席へどうぞ。', 'オクノセキエドオゾ', 'Oku no seki e douzo.', 'Please take the seat at the back.', ['oku', 'the back']),
   s('take-a', 'take', '食券をお預かりします。', 'ショッケンオオアズカリシマス', 'Shokken o oazukari shimasu.', "I'll take your meal ticket.", ['oazukari', 'take / look after']),
@@ -113,12 +116,19 @@ export const RAMEN_LINES: StaffLine[] = [
   s('rice-a', 'rice', 'ライスは無料ですが、いかがですか？', 'ライスワムリョオデスガイカガデスカ', 'Raisu wa muryou desu ga, ikaga desu ka?', 'Rice is free. Would you like some?', ['muryou', 'free']),
   s('bib-a', 'bib', '紙エプロンはご利用ですか？', 'カミエプロンワゴリヨオデスカ', 'Kami epuron wa goriyou desu ka?', 'Would you like a paper bib?', ['kami epuron', 'paper apron']),
   s('water-a', 'water', 'お水はセルフサービスです。', 'オミズワセルフサアビスデス', 'Omizu wa serufu saabisu desu.', 'Water is self-service.', ['omizu', 'water']),
-  s('serve-shoyu', 'serve', 'お待たせしました、醤油ラーメンです。', 'オマタセシマシタショオユラアメンデス', 'Omatase shimashita, shouyu raamen desu.', 'Sorry to keep you waiting. Soy sauce ramen.', ['shouyu', 'soy sauce']),
-  s('serve-miso', 'serve', 'お待たせしました、味噌ラーメンです。', 'オマタセシマシタミソラアメンデス', 'Omatase shimashita, miso raamen desu.', 'Sorry to keep you waiting. Miso ramen.', ['omatase shimashita', 'sorry for the wait']),
-  s('serve-tonkotsu', 'serve', 'お待たせしました、とんこつラーメンです。', 'オマタセシマシタトンコツラアメンデス', 'Omatase shimashita, tonkotsu raamen desu.', 'Sorry to keep you waiting. Pork bone ramen.', ['tonkotsu', 'pork bone']),
-  s('serve-shio', 'serve', 'お待たせしました、塩ラーメンです。', 'オマタセシマシタシオラアメンデス', 'Omatase shimashita, shio raamen desu.', 'Sorry to keep you waiting. Salt ramen.', ['shio', 'salt']),
   s('hot-a', 'hot', '器が熱いので、お気をつけください。', 'ウツワガアツイノデオキオツケクダサイ', 'Utsuwa ga atsui node, oki o tsuke kudasai.', 'Careful, the bowl is hot.', ['atsui', 'hot']),
   s('more-a', 'more', '替え玉はいかがですか？', 'カエダマワイカガデスカ', 'Kaedama wa ikaga desu ka?', 'Would you like extra noodles?', ['kaedama', 'a second serving of noodles']),
+  s('button-tl', 'button', '左上のボタンです。', 'ヒダリウエノボタンデス', 'Hidari ue no botan desu.', "It's the top left button.", ['hidari ue', 'top left']),
+  s('button-tr', 'button', '右うえのボタンです。', 'ミギウエノボタンデス', 'Migi ue no botan desu.', "It's the top right button.", ['migi ue', 'top right']),
+  s('button-bl', 'button', '左下のボタンです。', 'ヒダリシタノボタンデス', 'Hidari shita no botan desu.', "It's the bottom left button.", ['hidari shita', 'bottom left']),
+  s('button-br', 'button', '右下のボタンです。', 'ミギシタノボタンデス', 'Migi shita no botan desu.', "It's the bottom right button.", ['migi shita', 'bottom right']),
+  s('topping-a', 'topping', 'トッピングは、いかがですか？', 'トッピングワイカガデスカ', 'Toppingu wa, ikaga desu ka?', 'Would you like a topping?', ['toppingu', 'topping']),
+  s('flavour-assari', 'flavour', 'あっさりしていますよ。', 'アッサリシテイマスヨ', 'Assari shite imasu yo.', "It's light and simple.", ['assari', 'light']),
+  s('flavour-kotteri', 'flavour', 'こってりしていますよ。', 'コッテリシテイマスヨ', 'Kotteri shite imasu yo.', "It's rich and heavy.", ['kotteri', 'rich, heavy']),
+  s('flavour-creamy', 'flavour', 'クリーミーですよ。', 'クリイミイデスヨ', 'Kuriimii desu yo.', "It's creamy.", ['kuriimii', 'creamy']),
+  s('flavour-fishy', 'flavour', '魚の味が、濃いですよ。', 'サカナノアジガコイデスヨ', 'Sakana no aji ga, koi desu yo.', 'It has a strong fish taste.', ['sakana no aji', 'fish taste']),
+  SOLD_OUT,
+  ...menuLines(RAMEN_MENU),
 ]
 
 export const STORE_LINES: StaffLine[] = [
@@ -159,6 +169,9 @@ export const STORE_LINES: StaffLine[] = [
   s('pin-a', 'pin', '暗証番号をお願いします。', 'アンショオバンゴオオオネガイシマス', 'Anshou bangou o onegaishimasu.', 'Please enter your PIN.', ['anshou bangou', 'PIN']),
   s('returns-a', 'returns', '返品や交換は、レシートをお持ちください。', 'ヘンピンヤコオカンワレシイトオオモチクダサイ', 'Henpin ya koukan wa, reshiito o omochi kudasai.', 'Bring the receipt for returns or exchanges.', ['henpin', 'return']),
   s('carry-a', 'carry', '出口まで、お持ちします。', 'デグチマデオモチシマス', 'Deguchi made, omochi shimasu.', "I'll carry it to the exit for you.", ['deguchi', 'exit']),
+  SOLD_OUT,
+  ...menuLines(STORE_MENU),
+  ...totalsFor(withExtras([3450, 5850, 4310, 7920], STORE_MENU)),
   ...PAY,
 ]
 

@@ -24,6 +24,15 @@ const Hung = ({ at, color, trim }: { at: At; color: string; trim: string }) => (
 )
 const STACKS: [string, string][] = [['#27406e', '#fff8e7'], ['#d9a441', '#fff8e7'], ['#b5503c', '#ffe3c4'], ['#e8dcc4', '#8a6b4d'], ['#5f7f5a', '#fff8e7'], ['#8f5f74', '#ffe3c4']]
 
+const GIFTS: Record<string, React.ReactNode> = {
+  tenugui: <><Box at={[0, 0.02, 0]} size={[0.2, 0.04, 0.14]} color="#dfe9ee" />{[-0.06, 0, 0.06].map((x) => <Box key={x} at={[x, 0.041, 0]} size={[0.024, 0.003, 0.14]} color="#3465b8" />)}<Box at={[0, 0.022, 0]} size={[0.204, 0.03, 0.03]} color="#fff8e7" /></>,
+  furoshiki: <><Box at={[0, 0.05, 0]} size={[0.18, 0.1, 0.15]} color="#7a4a8a" />{[-1, 1].map((s) => <group key={s} position={[s * 0.035, 0.125, 0]} rotation-z={s * 0.7}><Box at={[0, 0, 0]} size={[0.09, 0.035, 0.045]} color="#8f5fa0" /></group>)}<Box at={[0, 0.108, 0]} size={[0.035, 0.03, 0.04]} color="#5f3570" />{[-0.05, 0.05].map((x) => <Box key={x} at={[x, 0.05, 0.076]} size={[0.025, 0.025, 0.003]} color="#f3dfb8" />)}</>,
+  hashioki: <>{['#5f9c86', '#e98fa4', '#d9a441'].map((c, i) => <group key={c} position={[-0.07 + i * 0.07, 0, 0]}><Box at={[0, 0.012, 0]} size={[0.045, 0.024, 0.08]} color={c} /><Box at={[0, 0.026, 0]} size={[0.045, 0.006, 0.03]} color="#fff8e7" /></group>)}</>,
+  fuurin: <><Box at={[0, 0.17, -0.02]} size={[0.012, 0.34, 0.012]} color="#8a5d39" /><Box at={[0, 0.01, -0.02]} size={[0.12, 0.02, 0.1]} color="#8a5d39" /><Box at={[0, 0.335, 0.015]} size={[0.012, 0.012, 0.08]} color="#8a5d39" /><mesh position={[0, 0.24, 0.045]}><sphereGeometry args={[0.055, 10, 7, 0, Math.PI * 2, 0, 1.9]} /><meshLambertMaterial color="#a9dbe8" /></mesh><Box at={[0.02, 0.25, 0.094]} size={[0.025, 0.02, 0.006]} color="#e2442f" /><Box at={[0, 0.1, 0.045]} size={[0.04, 0.12, 0.004]} color="#fff8e7" /></>,
+  daruma: <><mesh position={[0, 0.085, 0]} scale={[1, 0.98, 0.95]} castShadow><sphereGeometry args={[0.088, 12, 9]} /><meshLambertMaterial color="#d12f2f" /></mesh><Box at={[0, 0.1, 0.066]} size={[0.1, 0.07, 0.03]} color="#ffe9d0" />{[-0.024, 0.024].map((x) => <Box key={x} at={[x, 0.108, 0.083]} size={[0.022, 0.022, 0.004]} color={x < 0 ? '#221c33' : '#ffffff'} />)}<Box at={[0, 0.132, 0.082]} size={[0.09, 0.01, 0.006]} color="#221c33" /><Box at={[0, 0.045, 0.08]} size={[0.03, 0.035, 0.012]} color="#ffd166" /></>,
+  kokeshi: <><Round at={[0, 0.08, 0]} r={0.036} r2={0.045} h={0.16} color="#f1dcb4" /><Round at={[0, 0.07, 0]} r={0.0405} r2={0.044} h={0.05} color="#c8372d" /><mesh position={[0, 0.205, 0]} castShadow><sphereGeometry args={[0.056, 11, 8]} /><meshLambertMaterial color="#f6e4c2" /></mesh><mesh position={[0, 0.216, -0.004]}><sphereGeometry args={[0.057, 11, 5, 0, Math.PI * 2, 0, 1.15]} /><meshLambertMaterial color="#221c33" /></mesh>{[-0.018, 0.018].map((x) => <Box key={x} at={[x, 0.2, 0.053]} size={[0.014, 0.004, 0.006]} color="#221c33" />)}<Box at={[0, 0.184, 0.053]} size={[0.01, 0.005, 0.006]} color="#c8372d" /></>,
+}
+
 export function StoreRoom({ world, display }: { world: World; display: string }) {
   const t = useMemo(() => {
     const floor = signs.wood('#b98a5c', '#8f6540', '#dbb283'), shelf = signs.wood('#a87648', '#7d5332', '#c9986a')
@@ -91,6 +100,7 @@ export function StoreRoom({ world, display }: { world: World; display: string })
         {world.cups && <><Cup at={[-0.24, COUNTER + 0.01, 0.06]} color="#4f7fa8" /><Cup at={[-0.1, COUNTER + 0.01, 0.09]} color="#c06a52" />
           <group position={[0.14, COUNTER + 0.02, 0.1]} rotation-y={1.2}><Box at={[0, 0, 0]} size={[0.3, 0.02, 0.05]} color="#fff3dc" />{[-0.01, 0.012].map((z) => <Box key={z} at={[0, 0.014, z]} size={[0.26, 0.01, 0.01]} color="#8f2820" />)}</group></>}
       </>}
+      {Object.keys(GIFTS).filter((id) => world[`buy-${id}`]).map((id) => <group key={id} position={[-0.8, COUNTER, 0.17]} rotation-y={0.15}>{GIFTS[id]}</group>)}
       {world.passport && <group position={[-0.5, COUNTER + 0.02, 0.18]} rotation-y={-0.2}><Box at={[0, 0, 0]} size={[0.13, 0.016, 0.17]} color="#1f3a5f" /><Box at={[0, 0.009, -0.01]} size={[0.045, 0.003, 0.045]} color="#ffd166" /><Box at={[0, 0.009, 0.05]} size={[0.07, 0.003, 0.012]} color="#ffd166" /></group>}
       {world.bag && <group position={[0.44, COUNTER + 0.01, 0.08]} rotation-y={-0.25}><Box at={[0, 0.16, 0]} size={[0.26, 0.32, 0.12]} color="#d8b182" /><Box at={[0, 0.17, 0.062]} size={[0.12, 0.09, 0.003]} color="#27406e" />
         {[-0.05, 0.05].map((x) => <Box key={x} at={[x, 0.36, 0.04]} size={[0.012, 0.09, 0.012]} color="#8a5d39" />)}<Box at={[0, 0.405, 0.04]} size={[0.112, 0.012, 0.012]} color="#8a5d39" /></group>}

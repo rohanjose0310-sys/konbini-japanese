@@ -1,13 +1,12 @@
 import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import type { Soup } from '../game/ramen.ts'
-import { CORNERS, SOUPS } from '../game/ramen.ts'
+import { CORNERS } from '../game/ramen.ts'
 import type { World } from '../game/types.ts'
 import { Box, COUNTER, Round, Sign, Smoke } from './parts.tsx'
 import * as signs from './signs.ts'
 
-const SOUP_COLOUR: Record<Soup, string> = { shoyu: '#8a4a1c', miso: '#c9812f', tonkotsu: '#f0dcae', shio: '#e8c768' }
+const SOUP_COLOUR: Record<string, string> = { shouyu: '#8a4a1c', miso: '#c9812f', tonkotsu: '#f0dcae', shio: '#e8c768', paitan: '#f7e9b4', gyokai: '#b98a58', niboshi: '#a88a4e' }
 const bits = (n: number, spread: number, seed: number) => Array.from({ length: n }, (_, i) => {
   const a = i * 2.4 + seed, r = spread * Math.sqrt((i + 0.5) / n)
   return [Math.cos(a) * r, Math.sin(a) * r] as const
@@ -17,7 +16,7 @@ const Noodles = ({ y, r }: { y: number; r: number }) => <>{[0, 1, 2, 3, 4].map((
 ))}</>
 
 /** A bowl of ramen, with toppings that suit each soup. */
-function Bowl({ soup, egg, garlic }: { soup: Soup; egg?: boolean; garlic?: boolean }) {
+function Bowl({ soup, extra, garlic }: { soup: string; extra: World; garlic?: boolean }) {
   const top = 0.122
   return (
     <group position={[0, COUNTER, 0.02]}>
@@ -29,11 +28,19 @@ function Bowl({ soup, egg, garlic }: { soup: Soup; egg?: boolean; garlic?: boole
       <group position={[0.085, top + 0.06, -0.1]} rotation={[-0.25, -0.4, 0]}><Box at={[0, 0, 0]} size={[0.1, 0.13, 0.005]} color="#1f3327" /></group>
       {[[-0.07, 0.045], [-0.015, 0.082]].map(([x, z], i) => <group key={i} position={[x, top + 0.016 + i * 0.008, z]} rotation={[0.14, i, 0.08]}>
         <Round at={[0, 0, 0]} r={0.053} h={0.012} color="#c47a63" sides={12} /><Round at={[0, 0.005, 0]} r={0.04} h={0.006} color="#eab8a2" sides={10} /><Round at={[0.008, 0.008, 0]} r={0.02} h={0.004} color="#c98270" sides={8} /></group>)}
-      {egg && [[0.075, 0.04], [0.105, -0.025]].map(([x, z], i) => <group key={i} position={[x, top + 0.02, z]}><Round at={[0, 0, 0]} r={0.034} r2={0.028} h={0.024} color="#f3e3c8" sides={12} /><Round at={[0, 0.012, 0]} r={0.02} h={0.005} color="#f08a24" sides={10} /></group>)}
+      {/* Extra meat fans out along the right side of the bowl */}
+      {[['bara', '#b8604c', '#f3cdbb'], ['katarosu', '#a8564a', '#dca393'], ['torichashu', '#ecd2b4', '#fbeedd']].map(([id, meat, fat]) => extra[id] && [0, 1, 2].map((i) => (
+        <group key={id + i} position={[0.05 + i * 0.03, top + 0.022 + i * 0.007, 0.075 - i * 0.045]} rotation={[0.12, i * 0.5, -0.1]}>
+          <Round at={[0, 0, 0]} r={0.05} h={0.012} color={meat} sides={id === 'bara' ? 5 : 11} /><Round at={[0, 0.007, 0]} r={id === 'bara' ? 0.034 : 0.026} h={0.003} color={fat} sides={id === 'bara' ? 5 : 9} />
+        </group>)))}
+      {extra.ajitama && [[0.075, 0.04], [0.105, -0.025]].map(([x, z], i) => <group key={i} position={[x, top + 0.02, z]}><Round at={[0, 0, 0]} r={0.034} r2={0.028} h={0.024} color="#f3e3c8" sides={12} /><Round at={[0, 0.012, 0]} r={0.02} h={0.005} color="#f08a24" sides={10} /></group>)}
       {bits(9, 0.05, 1).map(([x, z], i) => <Box key={i} at={[x - 0.05, top + 0.018, z - 0.055]} size={[0.012, 0.009, 0.012]} color={i % 3 ? '#6fae4a' : '#d8efb8'} />)}
       {soup === 'miso' && bits(12, 0.05, 4).map(([x, z], i) => <Box key={i} at={[x + 0.02, top + 0.018, z - 0.03]} size={[0.014, 0.014, 0.014]} color="#ffd23f" />)}
       {soup === 'tonkotsu' && bits(8, 0.055, 2).map(([x, z], i) => <Box key={i} at={[x + 0.02, top + 0.016, z - 0.03]} size={[0.035, 0.006, 0.007]} color="#33261f" />)}
-      {soup === 'shoyu' && bits(5, 0.04, 3).map(([x, z], i) => <Box key={i} at={[x + 0.02, top + 0.016, z - 0.03]} size={[0.012, 0.012, 0.055]} color="#c08a3e" />)}
+      {soup === 'shouyu' && bits(5, 0.04, 3).map(([x, z], i) => <Box key={i} at={[x + 0.02, top + 0.016, z - 0.03]} size={[0.012, 0.012, 0.055]} color="#c08a3e" />)}
+      {soup === 'gyokai' && <><Round at={[-0.03, top + 0.02, -0.04]} r={0.032} h={0.008} color="#fff8f0" sides={10} /><Round at={[-0.03, top + 0.025, -0.04]} r={0.014} h={0.004} color="#f08aa0" sides={8} /></>}
+      {soup === 'niboshi' && [0, 1, 2].map((i) => <group key={i} position={[-0.02 + i * 0.03, top + 0.018, -0.04 + (i % 2) * 0.02]} rotation-y={0.5 + i * 0.4}><Box at={[0, 0, 0]} size={[0.055, 0.007, 0.012]} color="#7d8a99" /></group>)}
+      {soup === 'paitan' && bits(7, 0.05, 5).map(([x, z], i) => <Box key={i} at={[x + 0.01, top + 0.016, z - 0.03]} size={[0.012, 0.006, 0.012]} color="#d9a441" />)}
       {soup === 'shio' && <Round at={[0.02, top + 0.02, -0.03]} r={0.03} h={0.008} color="#ffe24d" sides={10} />}
       {garlic && <><Round at={[-0.115, top + 0.018, -0.02]} r={0.012} r2={0.034} h={0.026} color="#fff6d8" sides={8} /><Box at={[-0.12, top + 0.03, -0.015]} size={[0.014, 0.01, 0.012]} color="#e9d79c" /></>}
       <Smoke at={[0, 0.16, -0.02]} size={0.42} />
@@ -45,7 +52,8 @@ function Bowl({ soup, egg, garlic }: { soup: Soup; egg?: boolean; garlic?: boole
 function TicketMachine({ world }: { world: World }) {
   const narrow = useThree((s) => s.size.width < s.size.height)
   const lit = Object.keys(CORNERS).find((c) => world[`lit-${c}`])
-  const front = useMemo(() => signs.machineFront(lit), [lit])
+  const broths = Object.keys(world).filter((k) => k.startsWith('at-')).join()
+  const front = useMemo(() => signs.machineFront(Object.fromEntries(broths.split(',').map((k) => k.split('-').slice(1))) as Record<string, string>, lit), [broths, lit])
   useEffect(() => () => front.dispose(), [front])
   return (
     <group position={narrow ? [0.2, 1.37, 0.45] : [0.7, 1.39, 0.35]} rotation-y={narrow ? -0.1 : -0.3} scale={narrow ? 0.31 : 0.75}>
@@ -67,7 +75,7 @@ export function RamenRoom({ world }: { world: World }) {
     const menu: [string, string, string][] = [['醤油', '850', '#ffe39a'], ['味噌', '950', '#fff8e7'], ['とんこつ', '900', '#ffe39a'], ['塩', '850', '#fff8e7'], ['餃子', '400', '#ffc9c2'], ['味玉', '120', '#fff8e7']]
     return { tiles, sign: signs.ramenSign(), menu: menu.map((m) => signs.strip(...m)) }
   }, [])
-  const soup = SOUPS.find((s) => world[s])
+  const soup = Object.keys(SOUP_COLOUR).find((s) => world[s])
   return (
     <>
       <hemisphereLight args={['#fffaf0', '#a07a6a', 1.95]} />
@@ -119,7 +127,7 @@ export function RamenRoom({ world }: { world: World }) {
       {world.water && <group position={[0.42, COUNTER, 0.0]}><Round at={[0, 0.055, 0]} r={0.042} r2={0.035} h={0.11} color="#bfe0ec" /><Round at={[0, 0.108, 0]} r={0.036} h={0.008} color="#eefaff" /></group>}
       {!world.machine && world.tickets && [-0.12, 0.05].map((x, i) => <group key={x} position={[x, COUNTER + 0.124, -0.3]} rotation-y={i ? -0.2 : 0.15}><Box at={[0, 0, 0]} size={[0.14, 0.006, 0.09]} color={i ? '#ffc9c2' : '#ffe39a'} /><Box at={[0, 0.004, 0]} size={[0.08, 0.003, 0.014]} color="#33261f" /></group>)}
       {!world.machine && <group position={[0, COUNTER, 0.3]}><Box at={[0, 0.006, 0]} size={[0.3, 0.012, 0.012]} color="#e3b778" /><Box at={[0, 0.006, 0.018]} size={[0.3, 0.012, 0.012]} color="#c99655" /></group>}
-      {soup && <Bowl soup={soup} egg={world.egg} garlic={world.garlic} />}
+      {soup && <Bowl soup={soup} extra={world} garlic={world.garlic} />}
       {world.rice && <group position={[-0.36, COUNTER, 0.1]}><Round at={[0, 0.03, 0]} r={0.078} r2={0.045} h={0.06} color="#33426b" /><mesh position={[0, 0.055, 0]} scale={[1, 0.55, 1]} castShadow><sphereGeometry args={[0.068, 12, 8]} /><meshLambertMaterial color="#fffdf6" /></mesh></group>}
       {world.bib && <group position={[-0.62, COUNTER + 0.006, 0.14]} rotation-y={0.2}><Box at={[0, 0, 0]} size={[0.17, 0.012, 0.13]} color="#fffdf6" /><Box at={[0, 0.008, 0]} size={[0.06, 0.003, 0.05]} color="#d9473a" /></group>}
       {world.kaedama && <group position={[0.34, COUNTER, 0.16]}><Round at={[0, 0.012, 0]} r={0.1} r2={0.06} h={0.024} color="#fff8e7" sides={16} /><Round at={[0, 0.036, 0]} r={0.06} r2={0.075} h={0.03} color="#f3d27a" sides={11} /><Noodles y={0.054} r={0.075} /></group>}

@@ -54,7 +54,10 @@ export function branch(visit: Visit, queue: Step[], at: number, picked: Option, 
   const scenario = SCENARIOS[visit.scenario], f = scenario.follow?.(visit.plan, queue[at], picked, picker(scenario, progress, rng), rng)
   if (!f) return { visit, queue }
   const step = (s: StepSpec) => makeStep(s, visit.mode, scenario, rng)
-  const later = queue.slice(at + 1).map((s) => (f.total && !s.retry && s.spec.heard?.topic === 'total' ? step(f.total) : s))
+  const later = queue.slice(at + 1).map((s) => {
+    const fresh = s.retry ? undefined : [f.total, f.swap].find((x) => x && x.heard!.topic === s.spec.heard?.topic)
+    return fresh ? step(fresh) : s
+  })
   return { visit: { ...visit, plan: f.plan }, queue: [...queue.slice(0, at + 1), ...f.next.map(step), ...later] }
 }
 /** Nothing to get wrong here, so it is not marked. */

@@ -16,6 +16,19 @@ const ON_COUNTER: Record<Good, (x: number) => React.ReactNode> = {
   tiramisu: (x) => <Snack key="tiramisu" name="tiramisu" at={[x, COUNTER, 0.03]} size={0.16} />,
 }
 
+/** Hot snacks come in a paper sleeve. */
+const Sleeve = ({ color, children }: { color: string; children: React.ReactNode }) => <group position={[0, 0, 0]} rotation-y={0.25}>
+  <Box at={[0, 0.045, 0]} size={[0.17, 0.09, 0.07]} color={color} /><Box at={[0, 0.045, 0.036]} size={[0.09, 0.04, 0.003]} color="#fff8e7" />{children}</group>
+const Nugget = ({ at, r, color, flat = 1 }: { at: [number, number, number]; r: number; color: string; flat?: number }) => <mesh position={at} scale={[1, 1, flat]} castShadow><sphereGeometry args={[r, 8, 6]} /><meshLambertMaterial color={color} /></mesh>
+const Rice = ({ wrap }: { wrap: string }) => <><Snack name="onigiri" at={[0, 0, 0]} size={0.16} turn={0.3} /><Box at={[0.02, 0.01, 0.075]} size={[0.07, 0.02, 0.006]} color={wrap} /></>
+const EXTRAS: Record<string, React.ReactNode> = {
+  karaage: <Sleeve color="#d13a3a">{[[-0.045, 0.1], [0.005, 0.118], [0.05, 0.1]].map(([x, y], i) => <Nugget key={i} at={[x, y, 0]} r={0.034} color={i % 2 ? '#c9803a' : '#b56a2a'} />)}</Sleeve>,
+  korokke: <Sleeve color="#e8a33a"><Nugget at={[0, 0.1, 0]} r={0.066} color="#c98a3a" flat={0.45} /></Sleeve>,
+  corndog: <Kit name="food/corn-dog" at={[0, 0.03, 0]} size={0.5} turn={0.5} />,
+  anman: <Snack name="nikuman" at={[0, 0, 0]} size={0.2} turn={0.1} tilt={1.1} />,
+  shake: <Rice wrap="#f08a6a" />, ume: <Rice wrap="#c8374a" />, mentaiko: <Rice wrap="#e2442f" />, konbu: <Rice wrap="#3f7d3a" />,
+}
+
 export function KonbiniRoom({ world, display }: { world: World; display: string }) {
   const items = (Object.keys(ON_COUNTER) as Good[]).filter((i) => world[i])
   const t = useMemo(() => {
@@ -87,6 +100,7 @@ export function KonbiniRoom({ world, display }: { world: World; display: string 
 
       <Box at={[0.02, COUNTER + 0.005, 0.08]} size={[0.98, 0.012, 0.34]} color="#4d5877" />
       {items.map((id, i) => ON_COUNTER[id](slots[i]))}
+      {Object.keys(EXTRAS).filter((id) => world[`buy-${id}`]).map((id) => <group key={id} position={[-0.66, COUNTER, 0.17]}>{EXTRAS[id]}</group>)}
       {world.bag && <Kit name="food/bag" at={[0.47, COUNTER, 0.1]} size={0.44} turn={0.5} />}
       {world.chopsticks && <group position={[0.0, COUNTER + 0.025, 0.17]} rotation-y={1.35}>
         <Box at={[-0.012, 0, 0]} size={[0.014, 0.014, 0.34]} color="#e3b778" /><Box at={[0.012, 0, 0]} size={[0.014, 0.014, 0.34]} color="#c99655" />

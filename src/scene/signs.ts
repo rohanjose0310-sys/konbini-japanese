@@ -83,15 +83,16 @@ export const kitchenTiles = () => paint(32, 32, (c) => {
   for (let i = 0; i < 32; i += 8) { c.fillRect(i, 0, 1, 32); c.fillRect(0, i, 32, 1) }
   c.fillStyle = '#dfe4df'; c.fillRect(9, 9, 7, 7); c.fillRect(25, 17, 7, 7)
 })
-const SOUP_PIXELS = { tl: ['#8a4a1c', '醤油'], tr: ['#d08a34', '味噌'], bl: ['#f0dcae', '豚骨'], br: ['#ecca6a', '塩'] } as const
+const SOUP_PIXELS: Record<string, [colour: string, name: string]> = { shouyu: ['#8a4a1c', '醤油'], miso: ['#d08a34', '味噌'], tonkotsu: ['#f0dcae', '豚骨'], shio: ['#ecca6a', '塩'], paitan: ['#f7e9b4', '鶏白湯'], gyokai: ['#b98a58', '魚介'], niboshi: ['#a88a4e', '煮干'] }
 /** The front of the ticket machine: big picture buttons in the corners, plain ones between. */
-export const machineFront = (lit?: string) => paint(96, 120, (c, w, h) => {
+export const machineFront = (at: Record<string, string>, lit?: string) => paint(96, 120, (c, w, h) => {
   c.fillStyle = '#f3ead6'; c.fillRect(0, 0, w, h); c.fillStyle = '#c8372d'; c.fillRect(0, 0, w, 18)
   text(c, '食券', w / 2, 10, 16, '#ffd166')
   const button = (x: number, y: number, bw: number, bh: number, on: boolean) => {
     c.fillStyle = on ? '#ff6b2b' : '#4d4a55'; c.fillRect(x, y, bw, bh); c.fillStyle = on ? '#fff3b8' : '#fffdf4'; c.fillRect(x + 1, y + 1, bw - 2, bh - 2)
   }
-  for (const [corner, [soup, name]] of Object.entries(SOUP_PIXELS)) {
+  for (const [corner, broth] of Object.entries(at)) {
+    const [soup, name] = SOUP_PIXELS[broth]
     const x = corner[1] === 'l' ? 4 : 52, y = corner[0] === 't' ? 22 : 82
     button(x, y, 40, 34, corner === lit)
     c.fillStyle = '#c8372d'; c.fillRect(x + 8, y + 5, 24, 9); c.fillRect(x + 11, y + 14, 18, 2)

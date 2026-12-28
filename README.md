@@ -4,11 +4,11 @@ A first-person pixel game for learning the Japanese a visitor needs. No reading 
 
 Places so far:
 
-- **Konbini**: buy lunch at a convenience store register.
+- **Konbini**: buy lunch at a convenience store register, and ask about the hot snacks and rice balls.
 - **Izakaya**: get a seat, ask what's good, find out which cut of meat it is, order it or ask for something else, then pay for whatever you chose.
 - **Sushi counter**: ask the chef about each piece, compare tuna cuts, or leave it to them.
 - **Meet people**: chat with four locals. Your answers come from your own card, and you choose what to ask them.
-- **Ramen shop**: use the ticket machine, say how you like your noodles, order extra.
+- **Ramen shop**: ask about the broths, find the right button on the ticket machine, add a topping, say how you like your noodles.
 - **Store**: try clothes on, ask for another size, get gifts wrapped, shop tax-free (the refund system that began in November 2026).
 
 Ways to play:
