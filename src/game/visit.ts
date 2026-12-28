@@ -1,20 +1,21 @@
 import { izakaya } from './izakaya.ts'
 import { konbini } from './konbini.ts'
+import { meet } from './meet.ts'
 import { ramen } from './ramen.ts'
 import { store } from './store.ts'
 import { sushi } from './sushi.ts'
 import { replyById } from './lines.ts'
 import { weight, type Progress } from './progress.ts'
 import { pick, pickWeighted, shuffle } from './random.ts'
-import type { Mode, Option, PickLine, Rng, Scenario, ScenarioId, Step, StepSpec, Visit } from './types.ts'
+import type { Mode, Option, PickLine, Rng, Scenario, ScenarioId, StaffId, Step, StepSpec, Visit } from './types.ts'
 
-export const SCENARIOS: Record<ScenarioId, Scenario> = { konbini, izakaya, sushi, ramen, store }
+export const SCENARIOS: Record<ScenarioId, Scenario> = { konbini, izakaya, sushi, ramen, store, meet }
 
 /** Replies that fit almost no question, used to fill up to four options. */
 const OFF_TOPIC = ['notyet', 'one', 'recommend', 'gochisou']
 
 const toOption = (id: string, correct: boolean, outcome?: string): Option =>
-  ({ id, label: replyById[id].romaji, sub: replyById[id].en, audio: `you/${id}`, correct, outcome })
+  ({ id, label: replyById[id].romaji, sub: replyById[id].en, audio: id === 'myname' ? undefined : `you/${id}`, correct, outcome })
 
 function options(spec: StepSpec, kind: Step['kind'], scenario: Scenario, rng: Rng): Option[] {
   if (kind === 'catch') {
@@ -40,7 +41,7 @@ function options(spec: StepSpec, kind: Step['kind'], scenario: Scenario, rng: Rn
 }
 
 export function makeStep(spec: StepSpec, mode: Mode, scenario: Scenario, rng: Rng, retry = false): Step {
-  const kind = spec.choose ? 'choose' : spec.cue ? 'start' : mode === 'reply' && spec.say ? 'reply' : spec.catch ? 'catch' : 'meaning'
+  const kind = spec.choose && mode === 'reply' ? 'choose' : spec.cue ? 'start' : mode === 'reply' && spec.say ? 'reply' : spec.catch ? 'catch' : 'meaning'
   const prompt = { choose: spec.cue?.text ?? 'What do you say?', start: spec.cue?.text, reply: 'What do you say?', catch: spec.catch?.prompt, meaning: 'What did they say?' }[kind]!
   return { id: spec.heard?.id ?? spec.cue!.id, spec, kind, prompt, options: options(spec, kind, scenario, rng), retry }
 }
@@ -59,12 +60,12 @@ export function branch(visit: Visit, queue: Step[], at: number, picked: Option, 
 /** Nothing to get wrong here, so it is not marked. */
 export const isFree = (s: Step) => s.kind === 'choose' && s.options.every((o) => o.correct)
 
-export function makeVisit(id: ScenarioId, mode: Mode, progress: Progress, rng: Rng = Math.random, last?: Visit): Visit {
+export function makeVisit(id: ScenarioId, mode: Mode, progress: Progress, rng: Rng = Math.random, last?: Visit, who?: StaffId): Visit {
   const scenario = SCENARIOS[id]
-  const plan = scenario.plan(mode, picker(scenario, progress, rng), rng, last?.plan)
+  const staff = who ?? pick(scenario.staff.filter((s) => s !== last?.staff), rng)
+  const plan = scenario.plan(mode, picker(scenario, progress, rng), rng, last?.plan, staff)
   return {
-    scenario: id, mode, plan,
-    staff: pick(scenario.staff.filter((s) => s !== last?.staff), rng),
+    scenario: id, mode, plan, staff,
     steps: plan.steps.map((s) => makeStep(s, mode, scenario, rng)),
   }
 }

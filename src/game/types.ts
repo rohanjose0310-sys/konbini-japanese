@@ -1,6 +1,6 @@
 export type Mode = 'listen' | 'reply'
-export type ScenarioId = 'konbini' | 'izakaya' | 'ramen' | 'store' | 'sushi'
-export type StaffId = 'sora' | 'takehiro' | 'ryusei' | 'tsumugi' | 'sorin' | 'himari' | 'shiro' | 'akashi' | 'jii' | 'itako'
+export type ScenarioId = 'konbini' | 'izakaya' | 'ramen' | 'store' | 'sushi' | 'meet'
+export type StaffId = 'sora' | 'takehiro' | 'ryusei' | 'tsumugi' | 'sorin' | 'himari' | 'shiro' | 'akashi' | 'jii' | 'itako' | 'kota' | 'aoi' | 'yumi' | 'master'
 
 /** `jp` drives the voice generator, `kana` is the reading the audio is checked against. */
 export type StaffLine = {
@@ -9,12 +9,16 @@ export type StaffLine = {
   key: [romaji: string, meaning: string]
   /** Recorded at normal speed only; the slow replay is slowed down in the browser. */
   oneSpeed?: boolean
+  /** Set when only one person says this. */
+  by?: StaffId
 }
 export type ReplyLine = { id: string; jp: string; kana: string; romaji: string; en: string }
 
 /** What a question needs, before its options are shuffled. */
 export type StepSpec = {
   chapter: string
+  /** No "certainly" afterwards, because their real answer comes next. */
+  quiet?: boolean
   /** What the staff say. Left out when the player speaks first. */
   heard?: StaffLine
   /** The situation, when the player speaks first. */
@@ -41,7 +45,10 @@ export type Plan = {
   steps: StepSpec[]
   /** Izakaya and sushi: what has been talked about and ordered so far. */
   tab?: Tab
+  /** Meeting people only: who it is, what you have asked, and what they still want to ask. */
+  chat?: Chat
 }
+export type Chat = { who: StaffId; asked: string[]; toAsk: string[] }
 export type Tab = { heardOf: string[]; asked: string[]; dishes: { id: string; qty: number }[]; soldOut: boolean; settled: boolean; compared?: boolean }
 export type Visit = { scenario: ScenarioId; mode: Mode; staff: StaffId; plan: Plan; steps: Step[] }
 
@@ -59,11 +66,13 @@ export type Scenario = {
   id: ScenarioId; name: string; blurb: string
   staff: StaffId[]
   lines: StaffLine[]
+  /** Replaces the shop phrases said in passing, such as "welcome". */
+  speech?: Record<string, string>
   /** English for each topic, used as the wrong answers in listening questions. */
   meanings: Record<string, string>
   /** The mix-ups a beginner is most likely to make, offered first. */
   confused: Record<string, string[]>
-  plan(mode: Mode, line: PickLine, rng: Rng, last?: Plan): Plan
+  plan(mode: Mode, line: PickLine, rng: Rng, last: Plan | undefined, staff: StaffId): Plan
   world(plan: Plan): World
   /** Where the conversation goes next, for visits that branch. */
   follow?(plan: Plan, step: Step, picked: Option, line: PickLine, rng: Rng): Follow | undefined

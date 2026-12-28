@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { lineById, replyById } from './lines.ts'
 import { loadProgress, record, saveProgress } from './progress.ts'
 import { playVoice, sfx, stopVoice } from './sound.ts'
-import type { Mode, Option, ScenarioId, Step, Visit, World } from './types.ts'
+import type { Mode, Option, ScenarioId, StaffId, Step, Visit, World } from './types.ts'
 import { branch, isFree, makeVisit, retryStep, SCENARIOS } from './visit.ts'
 
 /** One row on the receipt. `play` is what its speaker button plays. */
@@ -25,13 +25,15 @@ export function useVisit(place: ScenarioId, mode: Mode) {
   const step = s.queue[s.at]
   const { staff } = s.visit
 
-  const say = useCallback(async (id: string, speed: 'normal' | 'slow' = 'normal') => {
+  const speech = SCENARIOS[place].speech
+  const say = useCallback(async (said: string, speed: 'normal' | 'slow' = 'normal') => {
+    const id = speech?.[said] ?? said
     setTalking(true)
     const mine = ++turn.current
     const ok = await (lineById[id]?.oneSpeed && speed === 'slow' ? playVoice(`${staff}/${id}.normal`, 0.67) : playVoice(`${staff}/${id}.${speed}`))
     if (mine === turn.current) setTalking(false)
     return ok && mine === turn.current
-  }, [staff])
+  }, [staff, speech])
 
   useEffect(() => () => { turn.current++; stopVoice() }, [])
 
@@ -68,7 +70,7 @@ export function useVisit(place: ScenarioId, mode: Mode) {
     const rightReply = step.kind === 'choose' && o.correct ? replyById[o.id] : step.kind === 'reply' || step.kind === 'start' || step.kind === 'choose' ? replyById[step.options.find((x) => x.correct)!.id] : undefined
     const row: Result = heard
       ? { id: step.id, romaji: heard.romaji, en: heard.en, play: `${staff}/${heard.id}.normal`, right: o.correct, reply: rightReply?.id }
-      : { id: step.id, romaji: rightReply!.romaji, en: rightReply!.en, play: `you/${rightReply!.id}`, right: o.correct }
+      : { id: step.id, romaji: rightReply!.romaji, en: rightReply!.en, play: rightReply!.id === 'myname' ? '' : `you/${rightReply!.id}`, right: o.correct }
     const went = branch(s.visit, s.queue, s.at, o, loadProgress())
     setS((p) => ({
       ...p, phase: 'answered', picked: o, visit: went.visit,
@@ -83,6 +85,7 @@ export function useVisit(place: ScenarioId, mode: Mode) {
     if (mine !== turn.current) return
     if (!rightReply) await say(heard!.id)
     else if (!o.correct) await say('confused')
+    else if (step.spec.quiet) return
     else if (step.kind === 'choose' && ['whatis', 'flavour', 'cost', 'others', 'omakase'].includes(o.id)) return // their answer is the next question
     else await say(cue ? cue.then : heard!.topic === 'heat' && o.id === 'yes' ? 'wait' : 'ack')
   }
@@ -92,17 +95,20 @@ export function useVisit(place: ScenarioId, mode: Mode) {
     turn.current++; stopVoice(); setTalking(false)
     setS((p) => (p.at + 1 < p.queue.length ? { ...p, at: p.at + 1, phase: 'ask', picked: null } : { ...p, phase: 'done', picked: null, finished: new Date() }))
   }
+  /** Starts over with a chosen person, picking up any change to your card. */
+  const meet = (who: StaffId) => { stopVoice(); setS(begin(makeVisit(place, mode, loadProgress(), Math.random, undefined, who))) }
   const again = () => {
     askedForHelp.current.clear(); stopVoice()
     setS((p) => begin(makeVisit(place, mode, loadProgress(), Math.random, p.visit)))
   }
   /** Replays a row of the receipt. Staff lines also move the staff's mouth. */
   const hear = (r: Result) => {
+    if (!r.play) return
     const id = r.play.split('/')[1].split('.')[0]
     if (lineById[id] && r.play.startsWith(staff)) void say(id)
     else { turn.current++; setTalking(false); void playVoice(r.play) }
   }
 
-  return { ...s, step, talking, start, answer, next, repeat, again, hear }
+  return { ...s, step, talking, start, meet, answer, next, repeat, again, hear }
 }
 export type Game = ReturnType<typeof useVisit>

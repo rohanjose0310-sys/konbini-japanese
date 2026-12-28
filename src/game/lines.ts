@@ -1,5 +1,6 @@
 // Every spoken line in the game. Voices are generated from this file by scripts/make-audio.mjs.
 import { IZAKAYA_MENU, menuLines, SUSHI_MENU, totalLines } from './menu.ts'
+import { MEET_AMBIENT, MEET_LINES, MEET_REPLIES, MY_NAME } from './people.ts'
 import type { ReplyLine, StaffId, StaffLine } from './types.ts'
 
 const s = (
@@ -230,13 +231,14 @@ export const REPLIES: ReplyLine[] = [
   r('nowasabi', 'わさび抜きでお願いします。', 'ワサビヌキデオネガイシマス', 'Wasabi nuki de onegaishimasu', 'No wasabi, please'),
   r('noallergy', 'いいえ、ありません。', 'イイエアリマセン', 'Iie, arimasen', "No, I don't have any"),
   r('prawns', 'エビのアレルギーがあります。', 'エビノアレルギイガアリマス', 'Ebi no arerugii ga arimasu', "I'm allergic to prawns"),
+  ...MEET_REPLIES,
   r('again', 'もう一度お願いします。', 'モオイチドオネガイシマス', 'Mou ichido onegaishimasu', 'Once more, please'),
   r('slowly', 'ゆっくりお願いします。', 'ユックリオネガイシマス', 'Yukkuri onegaishimasu', 'Slowly, please'),
   r('thanks', 'ありがとうございます。', 'アリガトオゴザイマス', 'Arigatou gozaimasu', 'Thank you'),
 ]
 
-export const lineById = Object.fromEntries([...KONBINI_LINES, ...IZAKAYA_LINES, ...RAMEN_LINES, ...STORE_LINES, ...SUSHI_LINES, ...AMBIENT].map((l) => [l.id, l])) as Record<string, StaffLine>
-export const replyById = Object.fromEntries(REPLIES.map((l) => [l.id, l])) as Record<string, ReplyLine>
+export const lineById = Object.fromEntries([...KONBINI_LINES, ...IZAKAYA_LINES, ...RAMEN_LINES, ...STORE_LINES, ...SUSHI_LINES, ...MEET_LINES, ...MEET_AMBIENT, ...AMBIENT].map((l) => [l.id, l])) as Record<string, StaffLine>
+export const replyById = Object.fromEntries([...REPLIES, MY_NAME].map((l) => [l.id, l])) as Record<string, ReplyLine>
 
 /** VOICEVOX style ids. Credits for each voice are shown on the credits screen. */
 export const VOICES: Record<StaffId | 'you' | 'coach', { style: number; credit: string; label: string; slip: string }> = {
@@ -250,6 +252,10 @@ export const VOICES: Record<StaffId | 'you' | 'coach', { style: number; credit: 
   akashi: { style: 52, credit: 'VOICEVOX:雀松朱司', label: 'Store, man', slip: 'あかし' },
   jii: { style: 42, credit: 'VOICEVOX:ちび式じい', label: 'Sushi counter, man', slip: 'しき' },
   itako: { style: 109, credit: 'VOICEVOX:東北イタコ', label: 'Sushi counter, woman', slip: 'いたこ' },
+  kota: { style: 12, credit: 'VOICEVOX:白上虎太郎', label: 'Hostel, Kota', slip: '' },
+  aoi: { style: 10, credit: 'VOICEVOX:雨晴はう', label: 'Cafe, Aoi', slip: '' },
+  yumi: { style: 94, credit: 'VOICEVOX:中部つるぎ', label: 'Standing bar, Yumi', slip: '' },
+  master: { style: 84, credit: 'VOICEVOX:青山龍星', label: 'Bar, Kurosawa', slip: '' },
   coach: { style: 107, credit: 'VOICEVOX:東北ずん子', label: 'Numbers', slip: '' },
   you: { style: 100, credit: 'VOICEVOX:黒沢冴白', label: 'You', slip: '' },
 }
@@ -260,4 +266,5 @@ export const CAST: [staff: StaffId[], lines: StaffLine[]][] = [
   [['sorin', 'himari'], [...RAMEN_LINES, ...AMBIENT]],
   [['shiro', 'akashi'], [...STORE_LINES, ...AMBIENT]],
   [['jii', 'itako'], [...SUSHI_LINES, ...AMBIENT]],
+  ...(['kota', 'aoi', 'yumi', 'master'] as const).map((who): [StaffId[], StaffLine[]] => [[who], [...MEET_LINES.filter((l) => !l.by || l.by === who), ...MEET_AMBIENT]]),
 ]

@@ -123,3 +123,17 @@ export const sushiNoren = () => paint(256, 72, (c, w, h) => {
   for (let i = 1; i < 4; i++) c.clearRect(i * 64 - 1, 16, 2, h)
   text(c, 'まち', 32, 40, 24, '#27406e'); text(c, 'かど', 96, 40, 24, '#27406e'); text(c, '寿', 160, 40, 48, '#b3273a'); text(c, '司', 224, 40, 48, '#b3273a')
 })
+
+export const nameSign = (label: string, paper: string, ink: string) => paint(192, 32, (c, w, h) => {
+  c.fillStyle = paper; c.fillRect(0, 0, w, h); c.fillStyle = ink; c.fillRect(3, 2, w - 6, 1); c.fillRect(3, h - 3, w - 6, 1); text(c, label, w / 2, h / 2 + 1, 24, ink)
+})
+/** The street outside, by day or by night. */
+export const view = (high: string, low: string, night: boolean) => paint(80, 60, (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, high); g.addColorStop(1, low); c.fillStyle = g; c.fillRect(0, 0, w, h)
+  for (let i = 0; i < 7; i++) {
+    const x = i * 12 - 2, top = 22 + ((i * 7) % 5) * 4
+    c.fillStyle = night ? ['#22284a', '#2b2447'][i % 2] : ['#b8c4cc', '#d3c8bb'][i % 2]; c.fillRect(x, top, 13, h - top)
+    for (let y = top + 4; y < h - 4; y += 7) for (let k = 2; k < 11; k += 5) { c.fillStyle = night ? ((i + y + k) % 3 ? '#ffd98a' : '#3a3f66') : '#8fa6b5'; c.fillRect(x + k, y, 3, 3) }
+  }
+  if (night) { c.fillStyle = '#fff3c4'; c.beginPath(); c.arc(64, 11, 6, 0, 7); c.fill() } else { c.fillStyle = '#ffffff'; c.fillRect(10, 9, 18, 4); c.fillRect(14, 6, 10, 4); c.fillRect(50, 13, 16, 4) }
+})

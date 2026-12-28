@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import { CAST, REPLIES, lineById, replyById } from '../src/game/lines.ts'
 import { record, weight } from '../src/game/progress.ts'
 import { SOUP_AT } from '../src/game/ramen.ts'
+import { loadCard } from '../src/game/people.ts'
 import { TAX_FREE_FROM } from '../src/game/store.ts'
 import type { ScenarioId, Visit } from '../src/game/types.ts'
 import { IZAKAYA_MENU, SUSHI_MENU } from '../src/game/menu.ts'
@@ -22,7 +23,7 @@ function playOut(v: Visit, rng: () => number, slip = 0): Visit {
   return { ...visit, steps: queue }
 }
 const visits: Visit[] = []
-for (const id of ['konbini', 'izakaya', 'ramen', 'store', 'sushi'] as const) {
+for (const id of ['konbini', 'izakaya', 'ramen', 'store', 'sushi', 'meet'] as const) {
   let last: Visit | undefined
   for (let i = 0; i < 2000; i++) visits.push(last = playOut(makeVisit(id, i % 2 ? 'reply' : 'listen', {}, rngFrom(i * 7919), last), rngFrom(i * 31 + 7), i % 3 ? 0 : 0.3))
 }
@@ -112,7 +113,7 @@ test('listening visits never ask the player to speak first', () => {
 test('the bill adds up to the price the staff say', () => {
   for (const v of visits) {
     assert.equal(v.plan.bill.reduce((sum, i) => sum + i.qty * i.price, 0), v.plan.total, v.plan.id)
-    if (v.scenario === 'ramen') continue // paid at the machine, so nobody says a price
+    if (v.scenario === 'ramen' || v.scenario === 'meet') continue // paid at the machine, so nobody says a price
     const said = v.steps.find((s) => s.spec.heard?.topic === 'total')!
     assert.equal(Number(said.id.split('-')[1]), v.plan.total)
     assert.equal(said.options.find((o) => o.correct)!.label, said.spec.heard!.en)
@@ -153,6 +154,18 @@ for (const [id, menu, most] of [['izakaya', IZAKAYA_MENU, 3], ['sushi', SUSHI_ME
     })
   })
 }
+
+test('meet: people only say their own lines, and never hear the same question twice', () => {
+  for (const v of visits.filter((x) => x.scenario === 'meet')) {
+    for (const s of v.steps) if (s.spec.heard?.by) assert.equal(s.spec.heard.by, v.staff)
+    for (const ids of [v.plan.chat!.asked, v.steps.filter((s) => s.spec.heard && !s.spec.heard.by).map((s) => s.spec.heard!.topic)]) assert.equal(new Set(ids).size, ids.length, ids.join())
+  }
+})
+
+test('meet: your answers match your card', () => {
+  const card = loadCard(), kind: Record<string, string> = { from: card.from, job: card.job, hobby: card.hobby, food: card.food, long: card.stay, first: card.first }
+  for (const v of of('meet', 'reply')) for (const s of v.steps.filter((x) => x.kind === 'reply' && kind[x.spec.heard!.topic])) assert.equal(s.options.find((o) => o.correct)!.id, kind[s.spec.heard!.topic])
+})
 
 test('sushi: the right reply always matches the note', () => {
   for (const v of of('sushi', 'reply')) for (const s of v.steps.filter((x) => x.kind === 'reply')) {

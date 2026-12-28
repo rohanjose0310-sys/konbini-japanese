@@ -3,6 +3,7 @@ import type { Mode } from '../game/types.ts'
 import type { Game } from '../game/useVisit.ts'
 import { isFree, SCENARIOS } from '../game/visit.ts'
 import { LESSONS } from '../game/numbers.ts'
+import { CARD_CHOICES, CARD_KINDS, CARD_LABEL, loadCard, PEOPLE, saveCard, type PersonId } from '../game/people.ts'
 import { loadScores } from '../game/progress.ts'
 import { PriceBuilder } from './PriceBuilder.tsx'
 import { Receipt } from './Receipt.tsx'
@@ -91,7 +92,7 @@ export function Counter({ game, mode, home, switchMode }: { game: Game; mode: Mo
 function Note({ game, compact }: { game: Game; compact?: boolean }) {
   return (
     <aside className={compact ? 'note compact' : 'note'} aria-label="Your note">
-      <h2>What you want</h2>
+      <h2>{game.visit.scenario === 'meet' ? 'About you' : 'What you want'}</h2>
       <dl>{game.visit.plan.note.map((n) => <div key={n.label}><dt>{n.label}</dt><dd>{n.value}</dd></div>)}</dl>
     </aside>
   )
@@ -101,13 +102,25 @@ function Arrive({ game, mode }: { game: Game; mode: Mode }) {
   const { plan, scenario } = game.visit
   return (
     <section className="arrive">
-      <p className="romaji">Irasshaimase!</p>
-      <p className="meaning">“Welcome!” Everyone hears this. You don't need to reply.</p>
+      {scenario === 'meet' ? <><p className="romaji">Konnichiwa!</p><p className="meaning">“Hello!” Who would you like to meet?</p>
+        <div className="places" role="group" aria-label="Who to meet">{(Object.keys(PEOPLE) as PersonId[]).map((p) => <button key={p} className="meet" aria-pressed={p === game.visit.staff} onClick={() => game.meet(p)}><b>{PEOPLE[p].name}</b></button>)}</div></>
+        : <><p className="romaji">Irasshaimase!</p><p className="meaning">“Welcome!” Everyone hears this. You don't need to reply.</p></>}
       <p>{plan.intro}</p>
-      {mode === 'reply' ? <><p>{{ konbini: 'Answer the clerk so you end up with exactly this:', izakaya: 'Answer the staff so your evening goes exactly like this:', ramen: 'Answer the staff so your ramen comes exactly like this:', store: 'Answer the staff so your shopping goes exactly like this:', sushi: 'Answer the chef so your meal goes like this. The fish is up to you:' }[scenario]}</p><Note game={game} /></>
+      {scenario === 'meet' && mode === 'reply' ? <CardForm changed={() => game.meet(game.visit.staff)} /> : mode === 'reply' ? <><p>{{ konbini: 'Answer the clerk so you end up with exactly this:', izakaya: 'Answer the staff so your evening goes exactly like this:', ramen: 'Answer the staff so your ramen comes exactly like this:', store: 'Answer the staff so your shopping goes exactly like this:', sushi: 'Answer the chef so your meal goes like this. The fish is up to you:', meet: '' }[scenario]}</p><Note game={game} /></>
         : <p>Listen to each question and pick what it means.</p>}
-      <button className="go" autoFocus onClick={game.start}>{{ konbini: 'Go to the register', izakaya: 'Step inside', ramen: 'Go to the machine', store: 'Look around', sushi: 'Take a seat' }[scenario]}</button>
+      <button className="go" autoFocus onClick={game.start}>{{ konbini: 'Go to the register', izakaya: 'Step inside', ramen: 'Go to the machine', store: 'Look around', sushi: 'Take a seat', meet: 'Say hello' }[scenario]}</button>
     </section>
+  )
+}
+
+/** Your answers are true, so you practise what you will really say. */
+function CardForm({ changed }: { changed: () => void }) {
+  const [card, setCard] = useState(loadCard)
+  return (
+    <fieldset className="card-form"><legend>Your card. Fill it in once, and it stays on this device.</legend>
+      {CARD_KINDS.map((k) => <label key={k}>{CARD_LABEL[k]}<select value={card[k]} onChange={(e) => { const c = { ...card, [k]: e.target.value }; setCard(c); saveCard(c); changed() }}>
+        {CARD_CHOICES[k].map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>)}
+    </fieldset>
   )
 }
 

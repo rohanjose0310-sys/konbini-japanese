@@ -7,6 +7,7 @@ Places so far:
 - **Konbini**: buy lunch at a convenience store register.
 - **Izakaya**: get a seat, ask what's good, find out which cut of meat it is, order it or ask for something else, then pay for whatever you chose.
 - **Sushi counter**: ask the chef about each piece, compare tuna cuts, or leave it to them.
+- **Meet people**: chat with four locals. Your answers come from your own card, and you choose what to ask them.
 - **Ramen shop**: use the ticket machine, say how you like your noodles, order extra.
 - **Store**: try clothes on, ask for another size, get gifts wrapped, shop tax-free (the refund system that began in November 2026).
 
@@ -34,6 +35,6 @@ Number lessons are in `src/game/numbers.ts`. All other dialogue is in `src/game/
 
 ## Credits
 
-- Voices: VOICEVOX:九州そら / VOICEVOX:玄野武宏 / VOICEVOX:青山龍星 / VOICEVOX:春日部つむぎ / VOICEVOX:麒ヶ島宗麟 / VOICEVOX:冥鳴ひまり / VOICEVOX:WhiteCUL / VOICEVOX:雀松朱司 / VOICEVOX:東北ずん子 / VOICEVOX:ちび式じい / VOICEVOX:東北イタコ / VOICEVOX:黒沢冴白
+- Voices: VOICEVOX:九州そら / VOICEVOX:玄野武宏 / VOICEVOX:青山龍星 / VOICEVOX:春日部つむぎ / VOICEVOX:麒ヶ島宗麟 / VOICEVOX:冥鳴ひまり / VOICEVOX:WhiteCUL / VOICEVOX:雀松朱司 / VOICEVOX:東北ずん子 / VOICEVOX:ちび式じい / VOICEVOX:東北イタコ / VOICEVOX:黒沢冴白 / VOICEVOX:白上虎太郎 / VOICEVOX:雨晴はう / VOICEVOX:中部つるぎ
 - Models: Mini Shop and Food Kit by [Kenney](https://kenney.nl) (CC0); [Konbini and Restaurant Items](https://vintage-japes.itch.io/konbini-and-restaurant-items) by Vintage Japes, textures edited to remove real brands
 - Font: [DotGothic16](https://github.com/fontworks-fonts/DotGothic16), SIL Open Font License 1.1

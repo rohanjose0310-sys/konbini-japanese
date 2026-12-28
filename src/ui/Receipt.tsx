@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { replyById, VOICES } from '../game/lines.ts'
+import { BIOS, PEOPLE, type PersonId } from '../game/people.ts'
+import { lineById, replyById, VOICES } from '../game/lines.ts'
 import { yen } from '../game/random.ts'
 import { playVoice } from '../game/sound.ts'
 import type { BillItem, Mode, Plan } from '../game/types.ts'
@@ -24,9 +25,9 @@ export function Receipt(props: Props) {
   const paper = useRef<HTMLHeadingElement>(null)
   useEffect(() => paper.current?.focus(), [])
   const place = game.visit.scenario
-  const Paper = { konbini: TillReceipt, izakaya: OrderSlip, ramen: MealTickets, store: StoreReceipt, sushi: ChefsBill }[place]
+  const Paper = { konbini: TillReceipt, izakaya: OrderSlip, ramen: MealTickets, store: StoreReceipt, sushi: ChefsBill, meet: ContactCard }[place]
   return (
-    <section className={`receipt ${{ konbini: 'till', izakaya: 'slip', ramen: 'tickets', store: 'shopslip', sushi: 'washi' }[place]}`} aria-label="Your results">
+    <section className={`receipt ${{ konbini: 'till', izakaya: 'slip', ramen: 'tickets', store: 'shopslip', sushi: 'washi', meet: 'meishi' }[place]}`} aria-label="Your results">
       <div className="paper">
         <Paper game={game} title={paper} />
       </div>
@@ -44,9 +45,9 @@ function Results({ game }: { game: Game }) {
     <ul className="results">
       {game.results.map((r) => (
         <li key={r.id} className={r.right ? '' : 'missed'}>
-          <button onClick={() => game.hear(r)} aria-label={`Hear: ${r.romaji}`}><Speaker /></button>
+          {r.play ? <button onClick={() => game.hear(r)} aria-label={`Hear: ${r.romaji}`}><Speaker /></button> : <span />}
           <div><b>{r.romaji}</b><span>{r.en}</span>
-            {r.reply && <span>You say: <button className="link" onClick={() => void playVoice(`you/${r.reply}`)}>{replyById[r.reply].romaji}</button></span>}
+            {r.reply === 'myname' ? <span>You say: {replyById.myname.romaji}</span> : r.reply && <span>You say: <button className="link" onClick={() => void playVoice(`you/${r.reply}`)}>{replyById[r.reply].romaji}</button></span>}
           </div>
           <em role="img" aria-label={r.right ? 'Right first time' : 'Missed'}>{r.right ? '○' : '×'}</em>
         </li>
@@ -216,6 +217,26 @@ function ChefsBill({ game, title }: { game: Game; title: TitleRef }) {
       <Results game={game} />
       <p className="mid" lang="ja">またのお越しをお待ちしております</p>
       <p className="mid fine">Mata no okoshi o omachi shite orimasu.<br />We look forward to seeing you again.</p>
+    </>
+  )
+}
+
+/** Meeting people: a card for the person, filled in with whatever you found out. */
+const FACTS: [ask: string, label: string][] = [['from', 'From'], ['job', 'Work'], ['dayoff', 'Days off'], ['tip', 'Recommends'], ['pets', 'Dogs or cats'], ['karaoke', 'Karaoke'], ['fail', 'Never forgets']]
+function ContactCard({ game, title }: { game: Game; title: TitleRef }) {
+  const who = game.visit.staff as PersonId, p = PEOPLE[who], d = game.finished!, { right, of } = score(game), known = game.visit.plan.chat!.asked
+  const found = FACTS.filter(([ask]) => known.includes(ask)), hidden = BIOS.filter((b) => b.by === who).length - 1 - found.length
+  return (
+    <>
+      <div className="meishi-card">
+        <h1 ref={title} tabIndex={-1}><span lang="ja">{p.jp}</span><small>{p.name}</small></h1>
+        <p className="fine">Met at the {p.where.toLowerCase()}, {d.getDate()}/{d.getMonth() + 1}/{d.getFullYear()}</p>
+        <dl>{found.map(([ask, label]) => <div key={ask}><dt>{label}</dt><dd>{lineById[`bio-${who}-${ask}`].en}</dd></div>)}</dl>
+        {hidden > 0 && <p className="fine">{hidden} more {hidden === 1 ? 'thing' : 'things'} to find out next time.</p>}
+      </div>
+      <h2><span><span lang="ja">今日の会話</span> <small>Today's conversation</small></span><b>{right}/{of}<span lang="ja">点</span></b></h2>
+      <Results game={game} />
+      <p className="mid" lang="ja">また会いましょう</p><p className="mid fine">Mata aimashou. Let's meet again.</p>
     </>
   )
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { AMBIENT, REPLIES, VOICES } from '../game/lines.ts'
 import { IZAKAYA_MENU, SUSHI_MENU, type Dish } from '../game/menu.ts'
+import { MEET_REPLIES } from '../game/people.ts'
 import { loadProgress, MAX_LEVEL } from '../game/progress.ts'
 import { capital } from '../game/reading.ts'
 import { playVoice } from '../game/sound.ts'
@@ -15,6 +16,7 @@ const USED_IN: Record<string, ScenarioId[]> = {}
 const useIn = (places: ScenarioId[], ids: string) => ids.split(' ').forEach((id) => { USED_IN[id] = places })
 useIn(['konbini', 'store'], 'none')
 useIn(['konbini', 'izakaya', 'store', 'sushi'], 'card cash suica')
+useIn(['meet'], MEET_REPLIES.map((r) => r.id).join(' '))
 useIn(['store'], 'look howmuch trythis justright bigger smaller kudasai forme forgift red blue here ikkatsu nikai')
 useIn(['izakaya', 'ramen', 'sushi'], 'recommend gochisou itadaki')
 useIn(['izakaya', 'sushi'], 'one two fine omakase thatsall bill together separate whatis cost takeit others notforme oishii')
@@ -48,13 +50,13 @@ export function Phrasebook({ start, close }: { start: ScenarioId; close: () => v
   const [place, setPlace] = useState(start)
   const [voice, setVoice] = useState(0)
   const [slow, setSlow] = useState(false)
-  const progress = loadProgress(), { staff, lines } = SCENARIOS[place], who = staff[voice]
+  const progress = loadProgress(), { staff, lines } = SCENARIOS[place], who = staff[voice % staff.length]
   return (
     <main className="sheet">
       <header><h1>Phrasebook</h1><button className="small" autoFocus onClick={close}>Close</button></header>
       <PlacePicker place={place} setPlace={setPlace} />
       <div className="pair">
-        <button className="small" onClick={() => setVoice(1 - voice)}>Voice: {VOICES[who].label.split(', ')[1]}</button>
+        <button className="small" onClick={() => setVoice((voice + 1) % staff.length)}>Voice: {VOICES[who].label.split(', ')[1]}</button>
         <button className="small" aria-pressed={slow} onClick={() => setSlow(!slow)}>Speed: {slow ? 'slow' : 'normal'}</button>
       </div>
       <h2>You say</h2>
@@ -63,8 +65,8 @@ export function Phrasebook({ start, close }: { start: ScenarioId; close: () => v
         <ul>{MENUS[place].map((d) => <Row key={d.id} romaji={`${capital(d.romaji)}: ${d.is.toLowerCase()}`} en={d.explain[1]} level={progress[`explain-${d.id}`]?.level ?? 0}
           play={async () => { if (await playVoice(`${who}/open-${d.id}.normal`, slow ? 0.67 : 1)) await playVoice(`${who}/explain-${d.id}.normal`, slow ? 0.67 : 1) }} />)}</ul></>}
       <h2>You hear</h2>
-      <ul>{[...lines.filter((l) => !l.oneSpeed), ...AMBIENT].map((l) => <Row key={l.id} romaji={l.romaji} en={l.en} level={l.topic === 'ambient' ? undefined : progress[l.id]?.level ?? 0}
-        play={() => playVoice(`${who}/${l.id}.${slow ? 'slow' : 'normal'}`)} />)}</ul>
+      <ul>{(place === 'meet' ? lines.filter((l) => !l.by || l.by === who) : [...lines.filter((l) => !l.oneSpeed), ...AMBIENT]).map((l) => <Row key={l.id} romaji={l.romaji} en={l.en} level={l.topic === 'ambient' ? undefined : progress[l.id]?.level ?? 0}
+        play={() => (l.oneSpeed ? playVoice(`${who}/${l.id}.normal`, slow ? 0.67 : 1) : playVoice(`${who}/${l.id}.${slow ? 'slow' : 'normal'}`))} />)}</ul>
     </main>
   )
 }
@@ -79,7 +81,7 @@ export function Credits({ close }: { close: () => void }) {
       <header><h1>Credits</h1><button className="small" autoFocus onClick={close}>Close</button></header>
       <h2>Voices</h2>
       <p>Synthetic voices made with <a href="https://voicevox.hiroshiba.jp/">VOICEVOX</a>.</p>
-      <p>{Object.values(VOICES).map((v) => v.credit).join(' / ')}</p>
+      <p>{[...new Set(Object.values(VOICES).map((v) => v.credit))].join(' / ')}</p>
       <h2>Models</h2>
       <p>Mini Shop and Food Kit by <a href="https://kenney.nl">Kenney</a> (CC0).</p>
       <p>Konbini and Restaurant Items by <a href="https://vintage-japes.itch.io/konbini-and-restaurant-items">Vintage Japes</a>, textures edited.</p>

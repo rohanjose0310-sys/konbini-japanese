@@ -9,7 +9,9 @@ export type Face = { eyes: 'open' | 'blink' | 'happy'; mouth: 'shut' | 'open' | 
 type Look = {
   skin: string; skinShade: string; blush: string
   hair: string; hairShade: string; hairLight: string; iris: string
-  cut: 'bob' | 'short' | 'bun' | 'cropped' | 'towel' | 'cap' | 'ponytail' | 'parted' | 'chef' | 'long'; wear: 'uniform' | 'samue' | 'tee' | 'linen' | 'whites'
+  cut: 'bob' | 'short' | 'bun' | 'cropped' | 'towel' | 'cap' | 'ponytail' | 'parted' | 'chef' | 'long'; wear: 'uniform' | 'samue' | 'tee' | 'linen' | 'whites' | 'casual'
+  /** Casual clothes: main colour, shadow, and the hood or lapels. */
+  top?: [string, string, string]
 }
 const LOOKS: Record<StaffId, Look> = {
   sora: { skin: '#ffdcc0', skinShade: '#eeb596', blush: '#ff9d8f', hair: '#6b3b36', hairShade: '#472530', hairLight: '#a05f48', iris: '#8a4b2d', cut: 'bob', wear: 'uniform' },
@@ -22,6 +24,10 @@ const LOOKS: Record<StaffId, Look> = {
   akashi: { skin: '#f1c39c', skinShade: '#d1946f', blush: '#e5937a', hair: '#4a3a36', hairShade: '#2f2426', hairLight: '#7b6156', iris: '#5a4030', cut: 'parted', wear: 'linen' },
   jii: { skin: '#eebf98', skinShade: '#cd9470', blush: '#e08a6c', hair: '#f2f0ec', hairShade: '#c9c6cc', hairLight: '#ffffff', iris: '#3a332e', cut: 'chef', wear: 'whites' },
   itako: { skin: '#fde0cc', skinShade: '#e6b39a', blush: '#f79a94', hair: '#5a5f86', hairShade: '#3c3f63', hairLight: '#8a90bc', iris: '#7a5fa8', cut: 'long', wear: 'whites' },
+  kota: { skin: '#f8cfa8', skinShade: '#dba27c', blush: '#f0a084', hair: '#8a5a34', hairShade: '#5f3a24', hairLight: '#c08a52', iris: '#4a6a3a', cut: 'short', wear: 'casual', top: ['#e0a53a', '#b57c22', '#f4c868'] },
+  aoi: { skin: '#ffe4d2', skinShade: '#efbea6', blush: '#ffa29a', hair: '#3a4a6a', hairShade: '#26304a', hairLight: '#6a80aa', iris: '#3a6a9a', cut: 'bob', wear: 'casual', top: ['#a9c9b8', '#7fa593', '#fff8e7'] },
+  yumi: { skin: '#fbd9bd', skinShade: '#e2ab8c', blush: '#f7938a', hair: '#2f2430', hairShade: '#1c1520', hairLight: '#5f4a62', iris: '#7a3a3a', cut: 'ponytail', wear: 'casual', top: ['#4a4f6e', '#33374f', '#fff8e7'] },
+  master: { skin: '#e8b792', skinShade: '#c48a66', blush: '#d6876a', hair: '#77747c', hairShade: '#54515a', hairLight: '#a5a2aa', iris: '#3a3a44', cut: 'parted', wear: 'casual', top: ['#6b2f38', '#4c1f28', '#f7f4ea'] },
 }
 const INK = '#221c33'
 const SHIRT = { base: '#f7f4ea', shade: '#cfd3dc', stripe: '#17938c', stripeShade: '#0f6b72', trim: '#ff6b57', trimShade: '#c74a4c' }
@@ -58,6 +64,7 @@ export function paintClerk(ctx: CanvasRenderingContext2D, who: StaffId, face: Fa
   else if (k.wear === 'tee') paintTee()
   else if (k.wear === 'linen') paintLinen()
   else if (k.wear === 'whites') paintWhites()
+  else if (k.wear === 'casual') paintCasual()
   else paintUniform()
 
   function paintUniform() {
@@ -84,6 +91,16 @@ export function paintClerk(ctx: CanvasRenderingContext2D, who: StaffId, face: Fa
   px(CX + 9, 92, 14, 8, INK); px(CX + 10, 93, 12, 6, '#fff8e7'); px(CX + 11, 94, 3, 4, SHIRT.trim)
   px(CX + 15, 95, 6, 1, '#8b8fa8'); px(CX + 15, 97, 4, 1, '#8b8fa8')
 
+  }
+  /** Everyday clothes: an open jacket or cardigan over a plain top. */
+  function paintCasual() {
+    const [main, shade, trim] = k.top!
+    rows(70, CLERK_H - 1, shoulder, main)
+    for (let y = 74; y < CLERK_H; y++) { const h = Math.round(shoulder(y)); px(CX + h - 7, y, 7, 1, shade) }
+    for (let y = 90; y < CLERK_H; y++) { px(CX - 23, y, 1, 1, shade); px(CX + 22, y, 1, 1, INK) }
+    rows(72, CLERK_H - 1, (y) => Math.min(9, 4 + (y - 72) * 0.25), trim)
+    px(CX - 7, 60, 14, 14, k.skin); px(CX - 7, 62, 14, 5, k.skinShade); rows(74, 80, (y) => 7 - (y - 74), k.skin)
+    for (let i = 0; i < 16; i++) { px(CX - 12 + (i >> 2), 70 + i, 4, 2, shade); px(CX + 8 - (i >> 2), 70 + i, 4, 2, shade) }
   }
   /** A sushi chef's white jacket, crossed at the front, over a navy collar. */
   function paintWhites() {
