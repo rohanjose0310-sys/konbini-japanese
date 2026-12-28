@@ -6,8 +6,9 @@ import { Shop, type SceneState } from './scene/Shop.tsx'
 import { Counter } from './ui/Counter.tsx'
 import { Credits, Phrasebook, Title } from './ui/Menus.tsx'
 import { Numbers } from './ui/Numbers.tsx'
+import { Speaking } from './ui/Speaking.tsx'
 
-type Screen = 'title' | 'numbers' | 'phrases' | 'credits' | Mode
+type Screen = 'title' | 'numbers' | 'speaking' | 'phrases' | 'credits' | Mode
 const portrait = () => innerWidth < innerHeight
 /** What each place looks like behind the title. */
 const idle = (place: ScenarioId): SceneState => ({
@@ -30,6 +31,7 @@ export function App() {
       {!ready && <p className="loading" role="status">Opening the shop...</p>}
       {screen === 'title' && <Title place={place} setPlace={visitPlace} go={setScreen} />}
       {screen === 'numbers' && <Numbers close={home} />}
+      {screen === 'speaking' && <Speaking close={home} />}
       {screen === 'phrases' && <Phrasebook start={place} close={home} />}
       {screen === 'credits' && <Credits close={home} />}
       {(screen === 'listen' || screen === 'reply') && <Play key={place + screen} place={place} mode={screen} setScene={setScene} home={home} switchTo={setScreen} />}

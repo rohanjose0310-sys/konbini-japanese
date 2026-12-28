@@ -33,7 +33,7 @@ const PlacePicker = ({ place, setPlace, blurbs }: { place: ScenarioId; setPlace:
   </div>
 )
 
-export function Title({ place, setPlace, go }: { place: ScenarioId; setPlace: (p: ScenarioId) => void; go: (s: 'listen' | 'reply' | 'numbers' | 'phrases' | 'credits') => void }) {
+export function Title({ place, setPlace, go }: { place: ScenarioId; setPlace: (p: ScenarioId) => void; go: (s: 'listen' | 'reply' | 'numbers' | 'speaking' | 'phrases' | 'credits') => void }) {
   return (
     <main className="title">
       <h1>Machikado</h1>
@@ -44,7 +44,7 @@ export function Title({ place, setPlace, go }: { place: ScenarioId; setPlace: (p
         <button className="mode reply" onClick={() => go('reply')}><b>Reply</b><span>Hear the staff, pick what to say back</span></button>
         <button className="mode count-up" onClick={() => go('numbers')}><b>Numbers</b><span>Learn prices, then pay in cash</span></button>
       </nav>
-      <div className="pair"><button className="small" onClick={() => go('phrases')}>Phrasebook</button><button className="small" onClick={() => go('credits')}>Credits</button></div>
+      <div className="pair"><button className="small" onClick={() => go('speaking')}>Speaking test</button><button className="small" onClick={() => go('phrases')}>Phrasebook</button><button className="small" onClick={() => go('credits')}>Credits</button></div>
     </main>
   )
 }

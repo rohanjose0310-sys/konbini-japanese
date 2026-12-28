@@ -18,6 +18,8 @@ Ways to play:
 
 - **Numbers**: six short lessons, from one to ten up to paying in cash and checking your change. Until you pass "Build the price", the shops let you fill in prices one place at a time.
 
+- **Speaking test**: say ten phrases and see whether your browser understands them. It uses the browser's own speech recognition, which may send audio to the browser's maker.
+
 Missed lines come back at the end of the visit and more often on later visits. Progress is kept in the browser.
 
 ## Run it
